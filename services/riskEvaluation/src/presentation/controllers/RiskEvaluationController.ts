@@ -1,54 +1,67 @@
 import { Request, Response } from "express";
+import { logger } from "../../config/logger.js";
 import { CreateRiskEvaluation } from "../../application/useCases/CreateRiskEvaluation.js";
+import { GetRiskEvaluationCounts } from "../../application/useCases/GetRiskEvaluationCounts.js";
 import { GetRiskEvaluationHistory } from "../../application/useCases/GetRiskEvaluationHistory.js";
-import { GetRiskEvaluationSummary } from "../../application/useCases/GetRiskEvaluationSummary.js";
 import { createRiskEvaluationSchema } from "../dtos/CreateRiskEvaluationDTO.js";
+
+/**
+ * Tope de identificadores por consulta agregada.
+ *
+ * Evita que una sola peticion genere un IN con miles de marcadores.
+ */
+export const MAXIMO_IDENTIFICADORES = 500;
 
 export class RiskEvaluationController {
   private readonly createRiskEvaluation: CreateRiskEvaluation;
   private readonly getRiskEvaluationHistory: GetRiskEvaluationHistory;
-  private readonly getRiskEvaluationSummary: GetRiskEvaluationSummary;
+  private readonly getRiskEvaluationCounts: GetRiskEvaluationCounts;
 
   constructor(
     createRiskEvaluation: CreateRiskEvaluation,
     getRiskEvaluationHistory: GetRiskEvaluationHistory,
-    getRiskEvaluationSummary: GetRiskEvaluationSummary,
+    getRiskEvaluationCounts: GetRiskEvaluationCounts,
   ) {
     this.createRiskEvaluation = createRiskEvaluation;
     this.getRiskEvaluationHistory = getRiskEvaluationHistory;
-    this.getRiskEvaluationSummary = getRiskEvaluationSummary;
+    this.getRiskEvaluationCounts = getRiskEvaluationCounts;
   }
 
-  async getSummary(req: Request, res: Response): Promise<void> {
-    const bruto = String(req.query.userIds ?? "").trim();
+  async getCounts(req: Request, res: Response): Promise<void> {
+    const userIds = this.identificadoresValidos(req.body?.userIds);
 
-    if (!bruto) {
+    if (userIds.length === 0) {
       res.status(400).json({ message: "Debe indicar el parametro userIds" });
 
       return;
     }
 
-    const userIds = bruto
-      .split(",")
-      .map((valor) => Number(valor.trim()))
-      .filter((valor) => Number.isInteger(valor) && valor > 0);
-
-    if (userIds.length === 0) {
-      res.status(400).json({ message: "El parametro userIds no contiene identificadores validos" });
+    if (userIds.length > MAXIMO_IDENTIFICADORES) {
+      res.status(400).json({
+        message: `Se admiten como maximo ${MAXIMO_IDENTIFICADORES} identificadores por consulta`,
+      });
 
       return;
     }
 
-    const resumen = await this.getRiskEvaluationSummary.execute(userIds);
-
-    res.status(200).json(
-      resumen.map((item) => ({
-        userId: item.userId,
-        anxietyProbability: item.anxietyProbability,
-        riskLevel: item.riskLevel,
-        createdAt: item.createdAt,
-      })),
+    logger.info(
+      { userId: req.userId, identifiers: userIds.length },
+      "Consulta de conteos agregados de riesgo",
     );
+
+    const resultado = await this.getRiskEvaluationCounts.execute(userIds);
+
+    res.status(200).json(resultado);
+  }
+
+  private identificadoresValidos(bruto: unknown): number[] {
+    if (!Array.isArray(bruto)) {
+      return [];
+    }
+
+    return bruto
+      .map((valor) => Number(valor))
+      .filter((valor) => Number.isInteger(valor) && valor > 0);
   }
 
   async getMyHistory(req: Request, res: Response): Promise<void> {

@@ -8,11 +8,13 @@ export const createRiskEvaluationRouter = (
 ): Router => {
   const router = Router();
 
-  router.get(
-    "/summary",
+  // Conteo agregado por nivel de riesgo. Es un POST para no dejar
+  // identificadores de estudiante en la URL ni en los registros del proxy.
+  router.post(
+    "/summary/counts",
     authMiddleware,
     createRoleMiddleware("PERSONAL_UNAYOE", "ADMINISTRADOR"),
-    (req, res) => riskEvaluationController.getSummary(req, res),
+    (req, res) => riskEvaluationController.getCounts(req, res),
   );
 
   router.get(

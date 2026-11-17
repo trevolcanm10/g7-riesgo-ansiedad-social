@@ -287,8 +287,15 @@ paths:
         **únicamente** el identificador y el código: no expone nombre,
         apellidos, correo ni ningún otro dato personal.
 
-        Requiere rol institucional (`PERSONAL_UNAYOE` o `ADMINISTRADOR`).
+        Requiere rol institucional (`PERSONAL_UNAYOE` o `ADMINISTRADOR`). Ese
+        rol permite resolver **cualquier** codigo de estudiante, no solo los
+        propios: el personal institucional lo necesita para correlacionar
+        atenciones con evaluaciones de riesgo sin compartir bases de datos.
+        El uso de este endpoint queda bajo responsabilidad del personal
+        institucional.
       operationId: getUserByCode
+      security:
+        - bearerAuth: []
       parameters:
         - name: code
           in: path
