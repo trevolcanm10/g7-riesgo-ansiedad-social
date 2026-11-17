@@ -5,7 +5,10 @@ import {
   RiskLevel,
   RiskRecommendation,
 } from "../../domain/entities/RiskEvaluation.js";
-import { RiskEvaluationRepository } from "../../domain/repositories/RiskEvaluationRepository.js";
+import {
+  ConteoRiesgoPorNivel,
+  RiskEvaluationRepository,
+} from "../../domain/repositories/RiskEvaluationRepository.js";
 import { ResultSetHeader, RowDataPacket } from "mysql2";
 
 interface RiskEvaluationRow extends RowDataPacket {
@@ -39,6 +42,11 @@ interface RiskEvaluationRow extends RowDataPacket {
   recommendation_category: RiskLevel;
   recommendation_title: string;
   recommendation_description: string;
+}
+
+interface RiskLevelCountRow extends RowDataPacket {
+  risk_level: RiskLevel;
+  total: number;
 }
 
 export class MySqlRiskEvaluationRepository implements RiskEvaluationRepository {
@@ -135,30 +143,43 @@ export class MySqlRiskEvaluationRepository implements RiskEvaluationRepository {
     return rows.map((row) => this.toDomain(row));
   }
 
-  async findLatestByUserIds(userIds: number[]): Promise<RiskEvaluation[]> {
+  async countLatestByUserIds(userIds: number[]): Promise<ConteoRiesgoPorNivel> {
+    const conteos: ConteoRiesgoPorNivel = { BAJO: 0, MEDIO: 0, ALTO: 0 };
+
     if (userIds.length === 0) {
-      return [];
+      return conteos;
     }
 
     const marcadores = userIds.map(() => "?").join(", ");
 
     // Se toma la evaluacion de id mas alto por usuario: es la mas reciente
     // insertada. La lista de ids se parametriza, nunca se concatena.
-    const [rows] = await pool.execute<RiskEvaluationRow[]>(
+    // La consulta devuelve solo el conteo por nivel de riesgo: nunca
+    // identificadores ni probabilidades, para no exponer riesgo individual.
+    const [rows] = await pool.execute<RiskLevelCountRow[]>(
       `
-        ${this.selectQuery()}
+        SELECT
+          e.risk_level AS risk_level,
+          COUNT(*) AS total
+        FROM risk_evaluations e
         WHERE e.id IN (
           SELECT MAX(inner_e.id)
           FROM risk_evaluations inner_e
           WHERE inner_e.user_id IN (${marcadores})
           GROUP BY inner_e.user_id
         )
-        ORDER BY e.user_id
+        GROUP BY e.risk_level
       `,
       userIds,
     );
 
-    return rows.map((row) => this.toDomain(row));
+    for (const row of rows) {
+      if (row.risk_level === "BAJO" || row.risk_level === "MEDIO" || row.risk_level === "ALTO") {
+        conteos[row.risk_level] = Number(row.total);
+      }
+    }
+
+    return conteos;
   }
 
   private selectQuery(): string {

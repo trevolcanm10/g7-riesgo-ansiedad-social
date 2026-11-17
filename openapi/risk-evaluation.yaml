@@ -98,61 +98,71 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/MessageError"
-  /risk-evaluations/summary:
-    get:
+  /risk-evaluations/summary/counts:
+    post:
       tags:
         - Risk Evaluations
-      summary: Consultar la última evaluación de varios estudiantes
+      summary: Contar estudiantes por nivel de riesgo
       description: |
-        Devuelve la evaluación más reciente de cada uno de los estudiantes
-        indicados, únicamente con el identificador de usuario, la
-        probabilidad de ansiedad, el nivel de riesgo y la fecha.
+        Devuelve **solo conteos** por nivel de riesgo (BAJO, MEDIO, ALTO) del
+        conjunto de estudiantes indicados. Nunca devuelve identificadores ni
+        probabilidades individuales.
 
-        No incluye el reporte de IA, las explicaciones ni las recomendaciones:
-        el consumidor es el Panel Institucional, que solo necesita correlacionar
-        el nivel de riesgo con los perfiles de agrupamiento.
+        El consumidor es el Panel Institucional, que necesita correlacionar el
+        nivel de riesgo con los perfiles de agrupamiento sin poder consultar el
+        riesgo de un estudiante concreto.
+
+        Si el total de estudiantes evaluados es menor que cinco, la respuesta
+        llega suprimida (`total: null`, `suprimido: true`): es la misma regla de
+        privacidad k=5 que aplica el panel.
 
         Requiere rol institucional (`PERSONAL_UNAYOE` o `ADMINISTRADOR`).
-      operationId: getRiskEvaluationSummary
+      operationId: getRiskEvaluationCounts
       security:
         - bearerAuth: []
-      parameters:
-        - name: userIds
-          in: query
-          required: true
-          description: Identificadores de usuario separados por comas
-          schema:
-            type: string
-            example: "1,2,3,4,5"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - userIds
+              properties:
+                userIds:
+                  type: array
+                  description: Identificadores de usuario de los estudiantes a correlacionar
+                  items:
+                    type: integer
+                  maxItems: 500
+                  example: [1, 2, 3, 4, 5]
       responses:
         "200":
-          description: Resumen consultado; puede ser una lista vacía
+          description: Conteos por nivel de riesgo del conjunto consultado
           content:
             application/json:
               schema:
-                type: array
-                items:
-                  $ref: "#/components/schemas/RiskEvaluationSummary"
+                $ref: "#/components/schemas/RiskEvaluationCounts"
         "400":
-          description: No se indicó un parámetro userIds válido
+          description: No se indico un conjunto valido de identificadores o se excedio el tope
           content:
             application/json:
               schema:
                 $ref: "#/components/schemas/MessageError"
         "401":
-          description: Falta un token válido o el usuario no está autenticado
+          description: Falta un token valido o el usuario no esta autenticado
           content:
             application/json:
               schema:
                 $ref: "#/components/schemas/MessageError"
         "403":
-          description: El rol no tiene permiso para consultar el resumen
+          description: El rol no tiene permiso para consultar los conteos
           content:
             application/json:
               schema:
                 $ref: "#/components/schemas/MessageError"
         "500":
-          description: Error interno al consultar el resumen
+          description: Error interno al consultar los conteos
           content:
             application/json:
               schema:
@@ -320,29 +330,44 @@ components:
         createdAt:
           type: string
           format: date-time
-    RiskEvaluationSummary:
+    RiskEvaluationCounts:
       type: object
       required:
-        - userId
-        - anxietyProbability
-        - riskLevel
-        - createdAt
+        - total
+        - suprimido
+        - conteos
       properties:
-        userId:
+        total:
           type: integer
-          description: Identificador del usuario evaluado
-          example: 42
-        anxietyProbability:
-          type: number
-          minimum: 0
-          maximum: 1
-          description: Probabilidad estimada de ansiedad
-        riskLevel:
-          $ref: "#/components/schemas/RiskLevel"
-        createdAt:
-          type: string
-          format: date-time
-          description: Fecha de la evaluación
+          nullable: true
+          description: |
+            Total de estudiantes con evaluacion dentro del conjunto consultado.
+            Es nulo cuando el total es menor que cinco y el conteo queda
+            suprimido por la regla de privacidad k=5.
+        suprimido:
+          type: boolean
+          description: |
+            Indica que el conteo se suprimio por la regla de privacidad k=5.
+        conteos:
+          type: object
+          nullable: true
+          description: |
+            Numero de estudiantes por nivel de riesgo. Es nulo cuando el
+            conteo esta suprimido.
+          properties:
+            BAJO:
+              type: integer
+              minimum: 0
+            MEDIO:
+              type: integer
+              minimum: 0
+            ALTO:
+              type: integer
+              minimum: 0
+          example:
+            BAJO: 12
+            MEDIO: 30
+            ALTO: 8
     RiskLevel:
       type: string
       enum:
