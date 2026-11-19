@@ -1,4 +1,5 @@
 import express from "express";
+import cors from "cors";
 import { PORT } from "./config/config.js";
 import { errorHandler } from "./presentation/middlewares/errorHandler.js";
 import { MySqlUserRepository } from "./infrastructure/repositories/MySqlUserRepository.js";
@@ -15,6 +16,13 @@ import { createAuthMiddleware } from "./presentation/middlewares/authMiddleware.
 import { UpdateUser } from "./application/useCases/UpdateUser.js";
 
 const app = express();
+
+app.use(cors({
+  origin: "http://localhost:8082",
+  methods: "GET,POST,PATCH,OPTIONS",
+  allowedHeaders: ["Content-Type", "Authorization"],
+  optionsSuccessStatus: 204,
+}));
 
 app.use(express.json());
 

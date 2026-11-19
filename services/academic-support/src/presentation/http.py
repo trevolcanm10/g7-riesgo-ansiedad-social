@@ -45,6 +45,12 @@ def create_http_app(
             response.status_code,
             elapsed_ms,
         )
+        response.headers["Access-Control-Allow-Origin"] = "http://localhost:8082"
+        response.headers["Access-Control-Allow-Methods"] = "GET,POST,PUT,PATCH,DELETE,OPTIONS"
+        response.headers["Access-Control-Allow-Headers"] = "Content-Type, Authorization"
+        response.headers["Access-Control-Allow-Expose-Headers"] = "ocp-apim-request-id"
+        if request.method == "OPTIONS":
+            response.status_code = 204
         return response
 
     @app.errorhandler(DomainError)
