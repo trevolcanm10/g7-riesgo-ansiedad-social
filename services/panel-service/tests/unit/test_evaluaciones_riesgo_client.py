@@ -135,6 +135,39 @@ class TestRespuestaCorrecta:
 
         assert resultado.conteos == {"BAJO": 5}
 
+    def test_ignora_los_niveles_que_llegan_nulos(self):
+        """El servicio oculta como null los niveles con menos de cinco."""
+        with mock.patch("urllib.request.urlopen") as urlopen:
+            urlopen.return_value = _respuesta(
+                {
+                    "total": None,
+                    "suprimido": False,
+                    "conteos": {"BAJO": 12, "MEDIO": None, "ALTO": None},
+                }
+            )
+            resultado = _cliente().contar_riesgos([1, 2, 3], "token")
+
+        assert resultado.motivo is MotivoRiesgo.DISPONIBLE
+        assert resultado.disponible is True
+        assert resultado.total is None
+        assert resultado.conteos == {"BAJO": 12}
+
+    def test_sin_niveles_publicables_devuelve_sin_datos(self):
+        """Si el servicio no publica ningun nivel, no hay correlacion."""
+        with mock.patch("urllib.request.urlopen") as urlopen:
+            urlopen.return_value = _respuesta(
+                {
+                    "total": None,
+                    "suprimido": False,
+                    "conteos": {"BAJO": None, "MEDIO": None, "ALTO": None},
+                }
+            )
+            resultado = _cliente().contar_riesgos([1, 2, 3], "token")
+
+        assert resultado.motivo is MotivoRiesgo.SIN_DATOS
+        assert resultado.disponible is False
+        assert resultado.conteos == {}
+
     def test_sin_conteos_devuelve_sin_datos(self):
         with mock.patch("urllib.request.urlopen") as urlopen:
             urlopen.return_value = _respuesta({"total": 0, "conteos": {}})
