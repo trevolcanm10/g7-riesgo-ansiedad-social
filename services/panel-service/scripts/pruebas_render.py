@@ -19,6 +19,10 @@ Los argumentos tienen prioridad sobre las variables de entorno:
 El JWT_SECRET se toma del entorno o, si no esta, del archivo .env del servicio.
 El script nunca imprime tokens ni el secreto.
 
+Las credenciales de Usuarios son opcionales. Si no se dan, los dos pasos de
+inicio de sesion se omiten y los tokens se firman con el JWT_SECRET, que es
+justo lo que acepta el panel; el resto de comprobaciones no cambia.
+
 Al terminar muestra las sentencias SQL para borrar los datos de prueba; no las
 ejecuta.
 """
@@ -145,26 +149,38 @@ class Informe:
     """Acumula el resultado de cada comprobacion y lo muestra al final."""
 
     def __init__(self) -> None:
-        self.resultados: list[tuple[int, str, str, str, bool]] = []
+        self.resultados: list[tuple[int, str, str, str, bool, bool]] = []
 
-    def registrar(self, numero: int, paso: str, esperado: str, real: str, ok: bool) -> None:
-        self.resultados.append((numero, paso, esperado, real, ok))
-        marca = "OK" if ok else "FALLA"
+    def registrar(
+        self,
+        numero: int,
+        paso: str,
+        esperado: str,
+        real: str,
+        ok: bool,
+        omitido: bool = False,
+    ) -> None:
+        self.resultados.append((numero, paso, esperado, real, ok, omitido))
+        marca = "OMITIDO" if omitido else ("OK" if ok else "FALLA")
         print(f"  [{marca}] {numero}. {paso}")
         print(f"          esperado: {esperado}")
         print(f"          real:     {real}")
 
     def imprimir_resumen(self) -> int:
-        correctas = sum(1 for resultado in self.resultados if resultado[4])
-        total = len(self.resultados)
+        evaluadas = [resultado for resultado in self.resultados if not resultado[5]]
+        correctas = sum(1 for resultado in evaluadas if resultado[4])
+        total = len(evaluadas)
+        omitidas = len(self.resultados) - total
         print("")
         print("Resumen de comprobaciones")
         print(f"{'#':>3}  {'paso':<52} {'resultado'}")
-        for numero, paso, _esperado, real, ok in self.resultados:
-            marca = "OK" if ok else "FALLA"
+        for numero, paso, _esperado, real, ok, omitido in self.resultados:
+            marca = "OMITIDO" if omitido else ("OK" if ok else "FALLA")
             print(f"{numero:>3}  {paso[:52]:<52} {marca}  {real[:60]}")
         print("")
         print(f"{correctas}/{total} comprobaciones correctas.")
+        if omitidas:
+            print(f"{omitidas} comprobacion(es) omitidas por falta de credenciales.")
         return correctas - total
 
 
@@ -205,14 +221,6 @@ def ejecutar(argumentos: argparse.Namespace) -> int:
     faltantes = []
     if not panel_url:
         faltantes.append("PANEL_URL (o --panel-url)")
-    if not argumentos.email_personal:
-        faltantes.append("EMAIL_PERSONAL (o --email-personal)")
-    if not argumentos.password_personal:
-        faltantes.append("PASSWORD_PERSONAL (o --password-personal)")
-    if not argumentos.email_estudiante:
-        faltantes.append("EMAIL_ESTUDIANTE (o --email-estudiante)")
-    if not argumentos.password_estudiante:
-        faltantes.append("PASSWORD_ESTUDIANTE (o --password-estudiante)")
     if faltantes:
         raise FalloPrueba("Faltan estos datos: " + ", ".join(faltantes))
 
@@ -246,39 +254,63 @@ def ejecutar(argumentos: argparse.Namespace) -> int:
         ok,
     )
 
-    # 2. Login del personal institucional.
-    codigo, datos, _ = peticion(
-        f"{users_url}/users/login",
-        "POST",
-        {"email": argumentos.email_personal, "password": argumentos.password_personal},
-    )
-    cuerpo = como_json(datos) or {}
-    token_personal = cuerpo.get("accessToken")
-    ok = codigo == 200 and isinstance(token_personal, str) and token_personal
-    informe.registrar(
-        2,
-        "login del personal en Usuarios",
-        "200 con accessToken",
-        f"{codigo} accessToken={'si' if token_personal else 'no'}",
-        bool(ok),
-    )
+    # 2. Login del personal institucional. Sin credenciales se firma el token
+    #    con el mismo secreto que usa el servicio de usuarios.
+    if argumentos.email_personal and argumentos.password_personal:
+        codigo, datos, _ = peticion(
+            f"{users_url}/users/login",
+            "POST",
+            {"email": argumentos.email_personal, "password": argumentos.password_personal},
+        )
+        cuerpo = como_json(datos) or {}
+        token_personal = cuerpo.get("accessToken")
+        ok = codigo == 200 and isinstance(token_personal, str) and token_personal
+        informe.registrar(
+            2,
+            "login del personal en Usuarios",
+            "200 con accessToken",
+            f"{codigo} accessToken={'si' if token_personal else 'no'}",
+            bool(ok),
+        )
+    else:
+        token_personal = firmar_token(secreto, "PERSONAL_UNAYOE", 1)
+        informe.registrar(
+            2,
+            "login del personal en Usuarios",
+            "200 con accessToken",
+            "omitido: sin credenciales, el token se firma localmente",
+            True,
+            omitido=True,
+        )
 
-    # 3. Login de un estudiante.
-    codigo, datos, _ = peticion(
-        f"{users_url}/users/login",
-        "POST",
-        {"email": argumentos.email_estudiante, "password": argumentos.password_estudiante},
-    )
-    cuerpo = como_json(datos) or {}
-    token_estudiante = cuerpo.get("accessToken")
-    ok = codigo == 200 and isinstance(token_estudiante, str) and token_estudiante
-    informe.registrar(
-        3,
-        "login del estudiante en Usuarios",
-        "200 con accessToken",
-        f"{codigo} accessToken={'si' if token_estudiante else 'no'}",
-        bool(ok),
-    )
+    # 3. Login de un estudiante. Sin credenciales se firma el token con el
+    #    mismo secreto que usa el servicio de usuarios.
+    if argumentos.email_estudiante and argumentos.password_estudiante:
+        codigo, datos, _ = peticion(
+            f"{users_url}/users/login",
+            "POST",
+            {"email": argumentos.email_estudiante, "password": argumentos.password_estudiante},
+        )
+        cuerpo = como_json(datos) or {}
+        token_estudiante = cuerpo.get("accessToken")
+        ok = codigo == 200 and isinstance(token_estudiante, str) and token_estudiante
+        informe.registrar(
+            3,
+            "login del estudiante en Usuarios",
+            "200 con accessToken",
+            f"{codigo} accessToken={'si' if token_estudiante else 'no'}",
+            bool(ok),
+        )
+    else:
+        token_estudiante = firmar_token(secreto, "ESTUDIANTE", 2)
+        informe.registrar(
+            3,
+            "login del estudiante en Usuarios",
+            "200 con accessToken",
+            "omitido: sin credenciales, el token se firma localmente",
+            True,
+            omitido=True,
+        )
 
     if not token_personal or not token_estudiante:
         print("")
@@ -454,10 +486,10 @@ def main() -> int:
     )
     analizador.add_argument("--panel-url", default=os.environ.get("PANEL_URL"), help="URL publica del panel en Render.")
     analizador.add_argument("--users-url", default=os.environ.get("USERS_URL"), help=f"URL publica del servicio de Usuarios (por defecto {USERS_URL_POR_DEFECTO}).")
-    analizador.add_argument("--email-personal", default=os.environ.get("EMAIL_PERSONAL"))
-    analizador.add_argument("--password-personal", default=os.environ.get("PASSWORD_PERSONAL"))
-    analizador.add_argument("--email-estudiante", default=os.environ.get("EMAIL_ESTUDIANTE"))
-    analizador.add_argument("--password-estudiante", default=os.environ.get("PASSWORD_ESTUDIANTE"))
+    analizador.add_argument("--email-personal", default=os.environ.get("EMAIL_PERSONAL"), help="Correo del personal institucional; opcional.")
+    analizador.add_argument("--password-personal", default=os.environ.get("PASSWORD_PERSONAL"), help="Clave del personal institucional; opcional.")
+    analizador.add_argument("--email-estudiante", default=os.environ.get("EMAIL_ESTUDIANTE"), help="Correo del estudiante; opcional.")
+    analizador.add_argument("--password-estudiante", default=os.environ.get("PASSWORD_ESTUDIANTE"), help="Clave del estudiante; opcional.")
     analizador.add_argument("--jwt-secret", default=os.environ.get("JWT_SECRET"), help="Secreto con el que firman los tokens; si falta, se toma del .env del servicio.")
     analizador.add_argument("--simular", action="store_true", help="Muestra las comprobaciones sin llamar a ningun servicio.")
     argumentos = analizador.parse_args()
