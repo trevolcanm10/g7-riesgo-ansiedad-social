@@ -437,6 +437,13 @@ Pasos que dependen de cuentas externas (los hace la persona, no el repositorio):
 | Cargar las variables en el panel de Render | Persona responsable | `JWT_SECRET` (el mismo de Usuarios), `DB_*`, `USERS_BASE_URL`, `RISK_EVALUATION_BASE_URL`, `CORS_ALLOW_ORIGIN` |
 | Redesplegar Usuarios y Evaluacion con los cambios aprobados | Administradores de esos servicios | El panel degrada solo si no se han desplegado |
 | Registrar la ruta `/panel` en el APIM | Administracion del gateway | Operaciones = las 5 de `openapi/panel.yaml` |
+| Publicar el panel web como sitio estatico | Persona responsable | Blueprint [`web-panel/frontend/render.yaml`](../../web-panel/frontend/render.yaml) y clave de suscripcion del APIM |
+
+El panel web se publica aparte del microservicio: es un sitio estatico de
+Render con su propio blueprint, en
+[`web-panel/frontend/render.yaml`](../../web-panel/frontend/render.yaml). Al
+crear el Blueprint en Render se indica esa ruta. El origen que sirve el
+sitio es el que va en `CORS_ALLOW_ORIGIN` del microservicio de panel.
 
 ---
 

@@ -1,0 +1,38 @@
+# Despliegue del panel web institucional (frontend) como sitio estatico de Render.
+#
+# El frontend es una SPA de Vite: Render la compila y publica los archivos de
+# dist/. Las variables VITE_* quedan incrustadas en el bundle en tiempo de
+# build, asi que deben existir antes del build y, si cambian, hay que volver
+# a desplegar.
+#
+# Al crear el Blueprint en Render se indica esta ruta como ruta del blueprint:
+# web-panel/frontend/render.yaml
+#
+# El microservicio de panel se despliega por separado con
+# services/panel-service/render.yaml (ver ese archivo).
+
+services:
+  - type: web
+    name: g7-riesgo-ansiedad-panel-web
+    runtime: static
+    # El frontend todavia no esta en main: vive en la rama del modulo Panel.
+    branch: feature/panel-gerardo
+    rootDir: web-panel/frontend
+    buildCommand: npm ci && npm run build
+    staticPublishPath: ./dist
+    # La SPA usa React Router: cualquier ruta desconocida devuelve index.html.
+    routes:
+      - type: rewrite
+        source: /*
+        destination: /index.html
+    envVars:
+      - key: VITE_APIM_BASE_URL
+        value: https://apim-g7-riesgo-ansiedad.azure-api.net
+      # Clave de suscripcion del APIM. La da Renzo: se escribe en el panel de
+      # Render, nunca en el repositorio.
+      - key: VITE_APIM_SUBSCRIPTION_KEY
+        sync: false
+      - key: VITE_APIM_PANEL_PATH
+        value: /panel/api/panel
+      - key: VITE_APIM_USERS_PATH
+        value: /u/users
