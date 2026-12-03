@@ -112,9 +112,16 @@ paths:
         nivel de riesgo con los perfiles de agrupamiento sin poder consultar el
         riesgo de un estudiante concreto.
 
-        Si el total de estudiantes evaluados es menor que cinco, la respuesta
-        llega suprimida (`total: null`, `suprimido: true`): es la misma regla de
-        privacidad k=5 que aplica el panel.
+        La regla de privacidad k=5 se aplica a cada nivel por separado: un
+        nivel (BAJO, MEDIO, ALTO) con menos de cinco estudiantes se publica
+        como `null`. Cuando se suprime un nivel, el `total` tambien se publica
+        como `null`, porque con el total y los niveles visibles el nivel
+        oculto se reconstruye restando.
+
+        Si el total de estudiantes evaluados es menor que cinco, o si ningun
+        nivel alcanza el minimo, la respuesta llega suprimida
+        (`total: null`, `suprimido: true`, `conteos: null`): es la misma regla
+        de privacidad k=5 que aplica el panel.
 
         Requiere rol institucional (`PERSONAL_UNAYOE` o `ADMINISTRADOR`).
       operationId: getRiskEvaluationCounts
@@ -342,32 +349,40 @@ components:
           nullable: true
           description: |
             Total de estudiantes con evaluacion dentro del conjunto consultado.
-            Es nulo cuando el total es menor que cinco y el conteo queda
-            suprimido por la regla de privacidad k=5.
+            Es nulo cuando el total es menor que cinco, cuando ningun nivel
+            alcanza el minimo de cinco o cuando se suprime algun nivel: en ese
+            ultimo caso publicarlo permitiria reconstruir el nivel oculto
+            restando los niveles visibles.
         suprimido:
           type: boolean
           description: |
-            Indica que el conteo se suprimio por la regla de privacidad k=5.
+            Indica que el conteo se suprimio por la regla de privacidad k=5:
+            no hay ningun nivel publicable.
         conteos:
           type: object
           nullable: true
           description: |
             Numero de estudiantes por nivel de riesgo. Es nulo cuando el
-            conteo esta suprimido.
+            conteo esta suprimido. Cada nivel con menos de cinco estudiantes
+            viene como null, porque publicar su numero permitiria deducir el
+            nivel de riesgo de una persona concreta.
           properties:
             BAJO:
               type: integer
               minimum: 0
+              nullable: true
             MEDIO:
               type: integer
               minimum: 0
+              nullable: true
             ALTO:
               type: integer
               minimum: 0
+              nullable: true
           example:
             BAJO: 12
             MEDIO: 30
-            ALTO: 8
+            ALTO: null
     RiskLevel:
       type: string
       enum:
