@@ -126,9 +126,9 @@ export interface PerfilIA {
   /**
    * Conteo por nivel de riesgo dentro del perfil. Viene del microservicio de
    * evaluacion de riesgo, consultado por HTTP. Las celdas con menos de cinco
-   * estudiantes se omiten.
+   * estudiantes se omiten: la clave de un nivel suprimido no llega.
    */
-  riesgo: Record<'BAJO' | 'MEDIO' | 'ALTO', number>;
+  riesgo: Partial<Record<'BAJO' | 'MEDIO' | 'ALTO', number>>;
   /** Numero de celdas de nivel de riesgo ocultas por la regla k=5. */
   riesgo_omitidos: number;
   /** False cuando el servicio de evaluacion de riesgo no respondio. */

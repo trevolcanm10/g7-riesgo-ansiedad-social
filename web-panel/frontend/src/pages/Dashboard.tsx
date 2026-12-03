@@ -239,7 +239,7 @@ export default function PaginaDashboard() {
                       {perfil.riesgo_disponible ? (
                         <span className="flex flex-wrap items-center gap-1.5">
                           {(['ALTO', 'MEDIO', 'BAJO'] as const).map((nivel) =>
-                            perfil.riesgo[nivel] !== undefined ? (
+                            perfil.riesgo[nivel] != null ? (
                               <span
                                 key={nivel}
                                 className={`badge ${
