@@ -10,6 +10,10 @@ services:
       # TiDB Cloud exige TLS en la conexion a la base de datos.
       - key: DB_SSL
         value: "true"
+      # Solo si TiDB entrega un certificado de una CA privada: ruta del
+      # archivo CA dentro del contenedor. Vacio = se usan las CA del sistema.
+      - key: DB_SSL_CA
+        sync: false
       - key: FLASK_DEBUG
         value: "false"
       # El plan gratuito duerme el servicio: la primera peticion puede
