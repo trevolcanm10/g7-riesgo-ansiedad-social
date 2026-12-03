@@ -142,6 +142,22 @@ class TestCruce:
         assert perfiles[0].riesgo_omitidos == 1
         assert celdas == 1
 
+    def test_nivel_suprimido_por_el_servicio_no_cuenta_como_omitido(self):
+        """El servicio ya oculta los niveles con menos de cinco.
+
+        El panel no recibe esa celda, asi que no puede contarla como
+        omitida: el aviso de celdas ocultas queda en cero.
+        """
+        ids = list(range(1, 13))
+        puerto = PuertoFalso({tuple(ids): _resultado({"BAJO": 12}, total=12)})
+        caso = ObtenerRiesgoPorPerfil(puerto)
+
+        perfiles, celdas, _ = caso.execute([_perfil(0, 12)], {0: ids})
+
+        assert perfiles[0].riesgo == {"BAJO": 12}
+        assert perfiles[0].riesgo_omitidos == 0
+        assert celdas == 0
+
     def test_celda_de_cinco_se_muestra(self):
         """Una celda con exactamente cinco estudiantes si se publica."""
         ids = list(range(1, 11))
