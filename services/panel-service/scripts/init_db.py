@@ -29,7 +29,7 @@ from dotenv import load_dotenv  # noqa: E402
 
 load_dotenv(RAIZ_SERVICIO / ".env")
 
-from app.config.settings import construir_uri  # noqa: E402
+from app.config.settings import construir_engine_options, construir_uri  # noqa: E402
 
 RUTA_ESQUEMA = RAIZ_SERVICIO / "db" / "schema.sql"
 
@@ -57,7 +57,7 @@ def aplicar_esquema() -> int:
         return 1
 
     uri = construir_uri()
-    motor = create_engine(uri)
+    motor = create_engine(uri, **construir_engine_options())
 
     with motor.connect() as conexion:
         for sentencia in _sentencias(RUTA_ESQUEMA.read_text(encoding="utf-8")):
