@@ -269,3 +269,21 @@ _La terminal compilará la aplicación y la abrirá de forma interactiva en tu c
 - ❌ **Domain** NO puede depender de **Data** ni **Presentation**
 - ❌ **Presentation** NO puede depender de **Data** directamente
 - ❌ Los ViewModels NO deben hacer llamadas HTTP directamente
+# Modos de API
+
+`API_MODE` selecciona `LOCAL`, `DIRECT` o `APIM` mediante `--dart-define`.
+Si no se indica, se conserva el comportamiento anterior: APIM cuando existe
+`APIM_BASE_URL`, LOCAL en otro caso. En `DIRECT`, cada servicio requiere su
+URL base HTTPS de Render:
+
+```sh
+flutter run --dart-define=API_MODE=DIRECT \
+  --dart-define=USERS_BASE_URL=https://USERS_CONFIRMADO.onrender.com \
+  --dart-define=RISK_EVALUATION_BASE_URL=https://RISK_CONFIRMADO.onrender.com \
+  --dart-define=ACADEMIC_AGENDA_BASE_URL=https://AGENDA_CONFIRMADO.onrender.com \
+  --dart-define=CITAS_BASE_URL=https://CITAS_CONFIRMADO.onrender.com \
+  --dart-define=ORIENTACION_BASE_URL=https://ORIENTACION_CONFIRMADO.onrender.com \
+  --dart-define=ACADEMIC_SUPPORT_BASE_URL=https://SUPPORT_CONFIRMADO.onrender.com
+```
+
+`APIM` sigue disponible con `APIM_BASE_URL` y `APIM_SUBSCRIPTION_KEY`.

@@ -1,6 +1,7 @@
 """Adaptador HTTP (Flask). Mismo contrato de errores que los servicios Node: {"message": ...}."""
 from datetime import datetime, timezone
 from functools import wraps
+import os
 from typing import Callable
 
 from flask import Flask, g, jsonify, request
@@ -68,6 +69,22 @@ def reminder_json(item: dict) -> dict:
 def create_http_app(slots: SlotService, appointments: AppointmentService,
                     tokens: TokenService, db_ping: Callable[[], bool]) -> Flask:
     app = Flask(__name__)
+
+    @app.after_request
+    def add_cors(response):
+        origins = {origin.strip() for origin in os.getenv("CORS_ORIGINS", "http://localhost:8082").split(",")}
+        origin = request.headers.get("Origin")
+        if origin in origins:
+            response.headers["Access-Control-Allow-Origin"] = origin
+            response.headers["Vary"] = "Origin"
+            response.headers["Access-Control-Allow-Methods"] = "GET,POST,PUT,PATCH,DELETE,OPTIONS"
+            response.headers["Access-Control-Allow-Headers"] = "Content-Type,Authorization"
+        return response
+
+    @app.before_request
+    def cors_preflight():
+        if request.method == "OPTIONS":
+            return "", 204
 
     def auth(*roles: str):
         def decorator(fn):

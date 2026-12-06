@@ -102,6 +102,8 @@ class MySqlAcademicSupportRepository:
         result["tags"] = cls._decode_json(result.get("tags"), [])
         result["course_codes"] = cls._decode_json(result.get("course_codes"), [])
         result["is_synthetic"] = bool(result.get("is_synthetic"))
+        if result.get("available_seats") is not None:
+            result["available_seats"] = int(result["available_seats"])
         return result
 
     @staticmethod

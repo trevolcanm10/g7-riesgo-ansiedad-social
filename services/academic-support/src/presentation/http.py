@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import logging
+import os
 import time
 from functools import wraps
 from typing import Any, Callable
@@ -45,7 +46,11 @@ def create_http_app(
             response.status_code,
             elapsed_ms,
         )
-        response.headers["Access-Control-Allow-Origin"] = "http://localhost:8082"
+        origins = {origin.strip() for origin in os.getenv("CORS_ORIGINS", "http://localhost:8082").split(",")}
+        origin = request.headers.get("Origin")
+        if origin in origins:
+            response.headers["Access-Control-Allow-Origin"] = origin
+            response.headers["Vary"] = "Origin"
         response.headers["Access-Control-Allow-Methods"] = "GET,POST,PUT,PATCH,DELETE,OPTIONS"
         response.headers["Access-Control-Allow-Headers"] = "Content-Type, Authorization"
         response.headers["Access-Control-Allow-Expose-Headers"] = "ocp-apim-request-id"

@@ -45,6 +45,14 @@ El servidor de Vite escucha en `http://localhost:5174` (configurable en
 `vite.config.ts`). Ese origen debe estar permitido en la politica CORS de
 Azure API Management y en `CORS_ALLOW_ORIGIN` del microservicio.
 
+Para usar los servicios locales sin cambiar el codigo, crea `.env.local`
+(ignorado por Git) con `VITE_API_MODE=LOCAL`,
+`VITE_LOCAL_USERS_URL=http://localhost:5000` y
+`VITE_LOCAL_PANEL_URL=http://localhost:5005`. Users debe permitir
+`http://localhost:5174` en `CORS_ORIGINS` y Panel en `CORS_ALLOW_ORIGIN`.
+Para volver a Azure, usa `VITE_API_MODE=APIM` y configura la clave APIM en
+el entorno privado. Reinicia Vite despues de cambiar estas variables.
+
 Verificacion:
 
 ```powershell
@@ -190,3 +198,19 @@ esta en `openapi/panel.yaml`.
 El prefijo `/panel` corresponde al nombre con el que el microservicio se
 publica en Azure API Management; dentro del servicio las rutas ya empiezan por
 `/api/panel`.
+# Modos de API
+
+`VITE_API_MODE` acepta `LOCAL`, `DIRECT` y `APIM`. `APIM` conserva el gateway
+de Azure y su clave de suscripción. `LOCAL` usa `VITE_LOCAL_USERS_URL` y
+`VITE_LOCAL_PANEL_URL` en localhost. Para consumir los servicios desplegados
+directamente, configura antes del build:
+
+```env
+VITE_API_MODE=DIRECT
+VITE_DIRECT_USERS_URL=https://USERS_CONFIRMADO.onrender.com
+VITE_DIRECT_PANEL_URL=https://PANEL_CONFIRMADO.onrender.com
+```
+
+En `DIRECT` se usa el JWT de Users sin clave APIM. Ambos servicios deben
+permitir el origen público del panel mediante CORS. Las variables `VITE_*`
+se incorporan al bundle durante el build; un cambio requiere reconstruirlo.

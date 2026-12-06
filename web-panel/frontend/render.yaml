@@ -26,6 +26,13 @@ services:
         source: /*
         destination: /index.html
     envVars:
+      - key: VITE_API_MODE
+        value: APIM
+      # Para DIRECT, cambiar VITE_API_MODE en Render y configurar las dos URL HTTPS.
+      - key: VITE_DIRECT_USERS_URL
+        sync: false
+      - key: VITE_DIRECT_PANEL_URL
+        sync: false
       - key: VITE_APIM_BASE_URL
         value: https://apim-g7-riesgo-ansiedad.azure-api.net
       # Clave de suscripcion del APIM. La da Renzo: se escribe en el panel de

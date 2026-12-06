@@ -55,7 +55,7 @@ test("save persists SHAP as nullable JSON alongside the evaluation", async () =>
   pool.execute = (async (query: string, parameters: unknown[]) => {
     sql = query; values = parameters;
     return [{ insertId: 9 }, []];
-  }) as typeof pool.execute;
+  }) as unknown as typeof pool.execute;
   const saved = await new MySqlRiskEvaluationRepository().save(evaluation());
   assert.equal(saved.getId(), 9);
   assert.match(sql, /shap_explanation/);
@@ -78,6 +78,7 @@ test("history returns SHAP and explicit null for old evaluations", async () => {
   const controller = new RiskEvaluationController(
     {} as never,
     new GetRiskEvaluationHistory(new MySqlRiskEvaluationRepository()),
+    {} as never,
   );
   let response: unknown;
   await controller.getMyHistory(

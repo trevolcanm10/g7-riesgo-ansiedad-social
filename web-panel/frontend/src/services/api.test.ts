@@ -9,6 +9,7 @@ const respuestaControlada = (cuerpo: unknown, estado = 200) =>
 describe('cliente HTTP del panel', () => {
   beforeEach(() => {
     vi.resetModules();
+    vi.stubEnv('VITE_API_MODE', 'APIM');
     vi.stubEnv('VITE_APIM_BASE_URL', 'https://apim-g7-riesgo-ansiedad.azure-api.net');
     vi.stubEnv('VITE_APIM_SUBSCRIPTION_KEY', 'clave-de-prueba');
     vi.stubEnv('VITE_APIM_PANEL_PATH', '/panel/api/panel');
@@ -27,6 +28,67 @@ describe('cliente HTTP del panel', () => {
     expect(url).toBe('https://apim-g7-riesgo-ansiedad.azure-api.net/panel/api/panel/estadisticas');
     expect(opciones.headers['Ocp-Apim-Subscription-Key']).toBe('clave-de-prueba');
     expect(opciones.headers.Authorization).toBe('Bearer token-jwt');
+  });
+
+  it('en LOCAL dirige Users y Panel a sus puertos sin enviar la clave APIM', async () => {
+    vi.stubEnv('VITE_API_MODE', 'LOCAL');
+    vi.stubEnv('VITE_LOCAL_USERS_URL', 'http://localhost:5000');
+    vi.stubEnv('VITE_LOCAL_PANEL_URL', 'http://localhost:5005');
+    const fetchMock = vi.fn().mockImplementation(() => Promise.resolve(respuestaControlada({ ok: true })));
+    vi.stubGlobal('fetch', fetchMock);
+
+    const { get } = await import('./api');
+    await get('/users/me', 'jwt');
+    await get('/api/panel/estadisticas', 'jwt');
+
+    expect(fetchMock.mock.calls.map(([url]) => url)).toEqual([
+      'http://localhost:5000/users/me',
+      'http://localhost:5005/api/panel/estadisticas',
+    ]);
+    for (const [, options] of fetchMock.mock.calls) {
+      expect(options.headers['Ocp-Apim-Subscription-Key']).toBeUndefined();
+      expect(options.headers.Authorization).toBe('Bearer jwt');
+    }
+  });
+
+  it('en DIRECT dirige Users y Panel a Render HTTPS sin clave APIM', async () => {
+    vi.stubEnv('VITE_API_MODE', 'DIRECT');
+    vi.stubEnv('VITE_DIRECT_USERS_URL', 'https://users-example.onrender.com');
+    vi.stubEnv('VITE_DIRECT_PANEL_URL', 'https://panel-example.onrender.com');
+    vi.stubEnv('VITE_APIM_SUBSCRIPTION_KEY', '');
+    const fetchMock = vi.fn().mockImplementation(() => Promise.resolve(respuestaControlada({ ok: true })));
+    vi.stubGlobal('fetch', fetchMock);
+    const { get } = await import('./api');
+    await get('/users/me', 'jwt');
+    await get('/api/panel/estadisticas', 'jwt');
+    expect(fetchMock.mock.calls.map(([url]) => url)).toEqual([
+      'https://users-example.onrender.com/users/me',
+      'https://panel-example.onrender.com/api/panel/estadisticas',
+    ]);
+    for (const [, options] of fetchMock.mock.calls) {
+      expect(options.headers['Ocp-Apim-Subscription-Key']).toBeUndefined();
+      expect(options.headers.Authorization).toBe('Bearer jwt');
+    }
+  });
+
+  it('en DIRECT rechaza HTTP y URL con credenciales antes de enviar JWT', async () => {
+    vi.stubEnv('VITE_API_MODE', 'DIRECT');
+    vi.stubEnv('VITE_DIRECT_PANEL_URL', 'http://panel-example.onrender.com');
+    const fetchMock = vi.fn();
+    vi.stubGlobal('fetch', fetchMock);
+    const { get } = await import('./api');
+    await expect(get('/api/panel/estadisticas', 'jwt')).rejects.toThrow(/directa no es válida/i);
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+
+  it('rechaza una URL local externa antes de enviar el JWT', async () => {
+    vi.stubEnv('VITE_API_MODE', 'LOCAL');
+    vi.stubEnv('VITE_LOCAL_PANEL_URL', 'https://example.com');
+    const fetchMock = vi.fn();
+    vi.stubGlobal('fetch', fetchMock);
+    const { get } = await import('./api');
+    await expect(get('/api/panel/estadisticas', 'jwt')).rejects.toThrow(/local no es válida/i);
+    expect(fetchMock).not.toHaveBeenCalled();
   });
 
   it('rechaza un host que no sea HTTPS de azure-api.net sin llamar a fetch', async () => {
@@ -121,11 +183,25 @@ describe('cliente HTTP del panel', () => {
 describe('servicios del panel', () => {
   beforeEach(() => {
     vi.resetModules();
+    vi.stubEnv('VITE_API_MODE', 'APIM');
     vi.stubEnv('VITE_APIM_BASE_URL', 'https://apim-g7-riesgo-ansiedad.azure-api.net');
     vi.stubEnv('VITE_APIM_SUBSCRIPTION_KEY', 'clave-de-prueba');
     vi.stubEnv('VITE_APIM_PANEL_PATH', '/panel/api/panel');
     vi.stubEnv('VITE_APIM_USERS_PATH', '/u/users');
     vi.stubGlobal('fetch', vi.fn());
+  });
+
+  it('usa POST /users/login en LOCAL sin clave APIM', async () => {
+    vi.stubEnv('VITE_API_MODE', 'LOCAL');
+    const fetchMock = vi.fn().mockResolvedValue(respuestaControlada({
+      accessToken: 'jwt',
+      user: { id: 3, names: 'Ana', surnames: 'Perez', role: 'PERSONAL_UNAYOE' },
+    }));
+    vi.stubGlobal('fetch', fetchMock);
+    const { iniciarSesion } = await import('./panel');
+    await iniciarSesion('ana@una.edu.pe', 'clave');
+    expect(fetchMock.mock.calls[0][0]).toBe('http://localhost:5000/users/login');
+    expect(fetchMock.mock.calls[0][1].headers['Ocp-Apim-Subscription-Key']).toBeUndefined();
   });
 
   it('rechaza un inicio de sesion sin token', async () => {

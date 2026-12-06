@@ -18,8 +18,10 @@ import { UpdateUser } from "./application/useCases/UpdateUser.js";
 
 const app = express();
 
+const corsOrigins = (process.env.CORS_ORIGINS ?? "http://localhost:8082")
+  .split(",").map((origin) => origin.trim()).filter(Boolean);
 app.use(cors({
-  origin: "http://localhost:8082",
+  origin: corsOrigins,
   methods: "GET,POST,PATCH,OPTIONS",
   allowedHeaders: ["Content-Type", "Authorization"],
   optionsSuccessStatus: 204,

@@ -12,7 +12,7 @@ test("local MySQL stores and reads SHAP without retaining test data", {
   try {
     await connection.beginTransaction();
     pool.execute = ((sql: string, values: unknown[]) =>
-      connection.execute(sql, values)) as typeof pool.execute;
+      connection.execute(sql, values as never)) as unknown as typeof pool.execute;
     const [recommendations] = await connection.query(
       "SELECT id, category, title, description FROM risk_recommendations LIMIT 1",
     );

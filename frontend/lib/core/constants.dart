@@ -9,10 +9,35 @@ import 'api_gateway_config.dart';
 /// Reemplaza la antigua clase `ApiConfig` siguiendo el principio
 /// de que la capa core no debe depender de detalles de implementación.
 class AppConstants {
+  static const String _configuredMode = String.fromEnvironment('API_MODE');
+  static String get apiMode => _configuredMode.isNotEmpty
+      ? _configuredMode.toUpperCase()
+      : (gateway.enabled ? 'APIM' : 'LOCAL');
+  static bool get _useApim {
+    if (apiMode == 'APIM' && !gateway.enabled) {
+      throw StateError('APIM_BASE_URL no está configurada.');
+    }
+    if (!{'LOCAL', 'DIRECT', 'APIM'}.contains(apiMode)) {
+      throw StateError('API_MODE debe ser LOCAL, DIRECT o APIM.');
+    }
+    return apiMode == 'APIM';
+  }
+
+  static String _configuredService(String value, String name) {
+    final url = value.trim().replaceAll(RegExp(r'/+$'), '');
+    if (apiMode != 'DIRECT') return url;
+    final uri = Uri.tryParse(url);
+    if (uri == null || uri.scheme != 'https' ||
+        !uri.host.endsWith('.onrender.com') || uri.userInfo.isNotEmpty ||
+        uri.path.isNotEmpty || uri.hasQuery || uri.hasFragment) {
+      throw StateError('$name requiere una URL base HTTPS de Render en modo DIRECT.');
+    }
+    return url;
+  }
   static const String _devProxyBaseUrl = String.fromEnvironment(
     'DEV_PROXY_BASE_URL',
   );
-  static String get _webDevProxy => !kReleaseMode && kIsWeb
+  static String get _webDevProxy => apiMode == 'LOCAL' && !kReleaseMode && kIsWeb
       ? _devProxyBaseUrl.trim().replaceAll(RegExp(r'/+$'), '')
       : '';
   static const gateway = ApiGatewayConfig(
@@ -110,7 +135,10 @@ class AppConstants {
   );
   static String get login {
     if (_webDevProxy.isNotEmpty) return '$_webDevProxy/u/users/login';
-    if (gateway.enabled) return gateway.login;
+    if (_usersLoginBaseUrl.trim().isNotEmpty || apiMode == 'DIRECT') {
+      return '${_configuredService(_usersLoginBaseUrl, 'USERS_BASE_URL')}/users/login';
+    }
+    if (_useApim) return gateway.login;
     final base = _usersLoginBaseUrl.isEmpty ? _baseUrl : _usersLoginBaseUrl;
     return '${base.replaceAll(RegExp(r'/+$'), '')}/users/login';
   }
@@ -125,12 +153,9 @@ class AppConstants {
 
   static String get academicAgendaBaseUrl {
     if (_webDevProxy.isNotEmpty) return '$_webDevProxy/agenda';
-    if (gateway.enabled) return gateway.academicAgendaOrigin;
-    final configured = _academicAgendaConfiguredUrl.trim().replaceAll(
-      RegExp(r'/+$'),
-      '',
-    );
+    final configured = _configuredService(_academicAgendaConfiguredUrl, 'ACADEMIC_AGENDA_BASE_URL');
     if (configured.isNotEmpty) return configured;
+    if (_useApim) return gateway.academicAgendaOrigin;
     if (!kReleaseMode) {
       try {
         if (Platform.isAndroid) return 'http://10.0.2.2:5004';
@@ -150,7 +175,7 @@ class AppConstants {
   /// el prefijo /users no se duplica.
   static String get registroUsers => _webDevProxy.isNotEmpty
       ? '$_webDevProxy/u/users'
-      : gateway.enabled
+      : _useApim && _usersLoginBaseUrl.trim().isEmpty
       ? gateway.registration
       : '$usersOrigin/users';
 
@@ -201,9 +226,9 @@ class AppConstants {
   /// una URL incorrecta reutilizando el host de Users.
   static String get riskEvaluationOrigin {
     if (_webDevProxy.isNotEmpty) return '$_webDevProxy/re';
-    if (gateway.enabled) return '${gateway.origin}/re';
-    final configurada = _riskEvaluationBaseUrl.replaceAll(RegExp(r'/+$'), '');
+    final configurada = _configuredService(_riskEvaluationBaseUrl, 'RISK_EVALUATION_BASE_URL');
     if (configurada.isNotEmpty) return configurada;
+    if (_useApim) return '${gateway.origin}/re';
     final detectada = _detectarRiskEvaluationHost();
     if (detectada == null) {
       throw StateError(
@@ -217,12 +242,14 @@ class AppConstants {
   /// Envia la evaluacion a RiskEvaluation: JSON camelCase con JWT.
   static String get evaluar => _webDevProxy.isNotEmpty
       ? '$_webDevProxy/re/risk-evaluations'
-      : gateway.enabled
+      : _useApim
+      && _riskEvaluationBaseUrl.isEmpty
       ? gateway.evaluation
       : '$riskEvaluationOrigin/risk-evaluations/';
   static String get historialEvaluaciones => _webDevProxy.isNotEmpty
       ? '$_webDevProxy/re/risk-evaluations/me/history'
-      : gateway.enabled
+      : _useApim
+      && _riskEvaluationBaseUrl.isEmpty
       ? '${gateway.evaluation}/me/history'
       : '$riskEvaluationOrigin/risk-evaluations/me/history';
 
@@ -237,9 +264,9 @@ class AppConstants {
   /// si tampoco, el host local de la plataforma (puerto 3004).
   static String get citasOrigin {
     if (_webDevProxy.isNotEmpty) return '$_webDevProxy/c';
-    final configurada = _citasBaseUrl.replaceAll(RegExp(r'/+$'), '');
+    final configurada = _configuredService(_citasBaseUrl, 'CITAS_BASE_URL');
     if (configurada.isNotEmpty) return configurada;
-    if (gateway.enabled) return gateway.citasOrigin;
+    if (_useApim) return gateway.citasOrigin;
     try {
       if (Platform.isAndroid) return 'http://10.0.2.2:$_citasPort';
     } catch (_) {
@@ -273,9 +300,9 @@ class AppConstants {
   /// si tampoco, usa el host local de la plataforma en el puerto 5002.
   static String get orientacionOrigin {
     if (_webDevProxy.isNotEmpty) return '$_webDevProxy/o';
-    final configurada = _orientacionBaseUrl.replaceAll(RegExp(r'/+$'), '');
+    final configurada = _configuredService(_orientacionBaseUrl, 'ORIENTACION_BASE_URL');
     if (configurada.isNotEmpty) return configurada;
-    if (gateway.enabled) return gateway.orientacionOrigin;
+    if (_useApim) return gateway.orientacionOrigin;
     try {
       if (Platform.isAndroid) return 'http://10.0.2.2:$_orientacionPort';
     } catch (_) {
@@ -301,20 +328,17 @@ class AppConstants {
 
   static String get academicSupportBaseUrl {
     if (_webDevProxy.isNotEmpty) return '$_webDevProxy/support';
-    final configured = _academicSupportConfiguredUrl.trim().replaceAll(
-      RegExp(r'/+$'),
-      '',
-    );
+    final configured = _configuredService(_academicSupportConfiguredUrl, 'ACADEMIC_SUPPORT_BASE_URL');
     if (configured.isNotEmpty) return configured;
-    if (gateway.enabled || kReleaseMode) {
+    if (_useApim || kReleaseMode) {
       throw StateError('ACADEMIC_SUPPORT_BASE_URL no está configurada.');
     }
     try {
-      if (Platform.isAndroid) return 'http://10.0.2.2:5006';
+      if (Platform.isAndroid) return 'http://10.0.2.2:5003';
     } catch (_) {
       // Flutter Web no expone Platform.
     }
-    return 'http://localhost:5006';
+    return 'http://localhost:5003';
   }
 
   // ==========================================

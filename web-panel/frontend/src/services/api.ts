@@ -1,10 +1,7 @@
 /**
  * Cliente HTTP del panel institucional.
  *
- * Todas las peticiones pasan por Azure API Management: el panel nunca llama
- * directamente a un microservicio. El host se valida antes de enviar nada
- * (debe ser HTTPS y *.azure-api.net) y la clave de suscripcion solo se
- * adjunta a ese host.
+ * Selecciona el destino configurado y adjunta la clave solo en modo APIM.
  */
 import { config } from '../config';
 
@@ -81,7 +78,33 @@ export class ApiError extends Error {
 /**
  * Valida la configuracion del gateway antes de enviar una peticion.
  */
-function validarConfiguracion(): URL {
+function validarConfiguracion(ruta: string): string {
+  if (!ruta.startsWith('/') || ruta.startsWith('//')) {
+    throw new ApiError('La ruta del servicio no es válida.', 0);
+  }
+
+  if (config.mode === 'LOCAL' || config.mode === 'DIRECT') {
+    const base = ruta.startsWith(`${config.usersPath}/`)
+      ? (config.mode === 'LOCAL' ? config.localUsersUrl : config.directUsersUrl)
+      : ruta.startsWith(`${config.panelPath}/`)
+        ? (config.mode === 'LOCAL' ? config.localPanelUrl : config.directPanelUrl)
+        : null;
+    if (!base) throw new ApiError('La ruta del servicio no es válida.', 0);
+    let url: URL;
+    try { url = new URL(base); }
+    catch { throw new ApiError('La configuración local no es válida.', 0); }
+    const local = config.mode === 'LOCAL';
+    if ((local ? url.protocol !== 'http:' || !['localhost', '127.0.0.1'].includes(url.hostname)
+      : url.protocol !== 'https:' || !url.hostname.endsWith('.onrender.com'))
+        || url.username || url.password || url.pathname !== '/' || url.search || url.hash) {
+      throw new ApiError(local ? 'La configuración local no es válida.' : 'La configuración directa no es válida.', 0);
+    }
+    return `${url.origin}${ruta}`;
+  }
+
+  if (config.mode !== 'APIM') {
+    throw new ApiError('VITE_API_MODE debe ser APIM, LOCAL o DIRECT.', 0);
+  }
   if (!config.key) {
     throw new ApiError(
       'El servicio aún no está configurado. Solicita al responsable que configure el acceso para el panel.',
@@ -100,7 +123,7 @@ function validarConfiguracion(): URL {
     throw new ApiError('La configuración de Azure API Management no es válida.', 0);
   }
 
-  return base;
+  return `${config.baseUrl}${ruta}`;
 }
 
 /**
@@ -109,8 +132,9 @@ function validarConfiguracion(): URL {
 function cabeceras(conToken?: string | null): Record<string, string> {
   const cabeceras: Record<string, string> = {
     'Content-Type': 'application/json',
-    'Ocp-Apim-Subscription-Key': config.key,
   };
+
+  if (config.mode === 'APIM') cabeceras['Ocp-Apim-Subscription-Key'] = config.key;
 
   if (conToken) cabeceras.Authorization = `Bearer ${conToken}`;
 
@@ -125,17 +149,13 @@ async function peticion<T>(
   ruta: string,
   opciones: { cuerpo?: unknown; token?: string | null } = {},
 ): Promise<T> {
-  validarConfiguracion();
-
-  if (!ruta.startsWith('/') || ruta.startsWith('//')) {
-    throw new ApiError('La ruta del servicio no es válida.', 0);
-  }
+  const url = validarConfiguracion(ruta);
 
   const controlador = new AbortController();
   const temporizador = setTimeout(() => controlador.abort(), TIMEOUT_MS);
 
   try {
-    const respuesta = await fetch(`${config.baseUrl}${ruta}`, {
+    const respuesta = await fetch(url, {
       method: metodo,
       headers: cabeceras(opciones.token),
       body: opciones.cuerpo === undefined ? undefined : JSON.stringify(opciones.cuerpo),
@@ -189,13 +209,13 @@ export function post<T>(ruta: string, cuerpo: unknown, token?: string | null): P
  * Descarga un archivo binario del servicio.
  */
 export async function descargar(ruta: string, token: string): Promise<{ nombre: string; blob: Blob }> {
-  validarConfiguracion();
+  const url = validarConfiguracion(ruta);
 
   const controlador = new AbortController();
   const temporizador = setTimeout(() => controlador.abort(), TIMEOUT_MS);
 
   try {
-    const respuesta = await fetch(`${config.baseUrl}${ruta}`, {
+    const respuesta = await fetch(url, {
       method: 'GET',
       headers: cabeceras(token),
       signal: controlador.signal,
