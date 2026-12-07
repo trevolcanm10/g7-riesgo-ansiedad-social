@@ -273,4 +273,19 @@ void main() {
     await tester.pumpWidget(const SizedBox.shrink());
     vm.dispose();
   });
+
+  testWidgets('dos vistas del mismo error no fuerzan null tras limpiar la sesión', (tester) async {
+    final api = _FakeApi()..response = {'accessToken': 'test-session', 'user': []};
+    final vm = _vm(api);
+    expect(await vm.login('ana@example.com', 'dummy-input'), isFalse);
+    expect(vm.error, isNotNull);
+    await tester.pumpWidget(ChangeNotifierProvider.value(
+      value: vm,
+      child: const MaterialApp(home: IndexedStack(children: [LoginScreen(), LoginScreen()])),
+    ));
+    await tester.pump();
+    expect(tester.takeException(), isNull);
+    await tester.pumpWidget(const SizedBox.shrink());
+    vm.dispose();
+  });
 }

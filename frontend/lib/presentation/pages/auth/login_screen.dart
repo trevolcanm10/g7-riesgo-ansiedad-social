@@ -249,11 +249,13 @@ class _LoginScreenState extends State<LoginScreen> {
                     // ==========================================
                     Consumer<AuthViewModel>(
                       builder: (context, authVM, _) {
-                        if (authVM.error != null) {
+                        final error = authVM.error;
+                        if (error != null) {
                           WidgetsBinding.instance.addPostFrameCallback((_) {
+                            if (!mounted || authVM.error != error) return;
                             ScaffoldMessenger.of(context).showSnackBar(
                               SnackBar(
-                                content: Text(authVM.error!),
+                                content: Text(error),
                                 backgroundColor: Colors.red,
                               ),
                             );
