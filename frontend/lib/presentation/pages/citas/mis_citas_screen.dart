@@ -169,7 +169,7 @@ class _RecordatorioCard extends StatelessWidget {
         margin: const EdgeInsets.only(bottom: 12),
         padding: const EdgeInsets.all(16),
         decoration: BoxDecoration(
-          color: scheme.primaryContainer.withOpacity(0.5),
+          color: scheme.primaryContainer.withValues(alpha: 0.5),
           borderRadius: BorderRadius.circular(16),
         ),
         child: Row(
