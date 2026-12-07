@@ -56,25 +56,6 @@ class PerfilScreen extends StatelessWidget {
                 ),
                 const SizedBox(height: 4),
                 Text(correo, style: TextStyle(color: colors.textSecondary)),
-                const SizedBox(height: 8),
-                Container(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 14,
-                    vertical: 6,
-                  ),
-                  decoration: BoxDecoration(
-                    color: _getRolColor(rol).withValues(alpha: 0.1),
-                    borderRadius: BorderRadius.circular(20),
-                  ),
-                  child: Text(
-                    rol,
-                    style: TextStyle(
-                      color: _getRolColor(rol),
-                      fontWeight: FontWeight.w600,
-                      fontSize: 13,
-                    ),
-                  ),
-                ),
                 const SizedBox(height: 28),
 
                 // Apariencia section
