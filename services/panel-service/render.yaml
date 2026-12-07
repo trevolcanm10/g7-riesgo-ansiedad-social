@@ -1,6 +1,8 @@
 services:
   - type: web
     name: g7-riesgo-ansiedad-panel
+    # El microservicio todavia no esta en la rama principal del repositorio.
+    branch: feature/panel-gerardo
     runtime: docker
     plan: free
     dockerfilePath: services/panel-service/Dockerfile
@@ -14,6 +16,10 @@ services:
       # archivo CA dentro del contenedor. Vacio = se usan las CA del sistema.
       - key: DB_SSL_CA
         sync: false
+      # Verificacion del certificado del servidor. Desactivala solo si el cluster
+      # entrega un certificado que no se puede validar contra las CA del sistema.
+      - key: DB_SSL_VERIFY
+        value: "true"
       - key: FLASK_DEBUG
         value: "false"
       # El plan gratuito duerme el servicio: la primera peticion puede

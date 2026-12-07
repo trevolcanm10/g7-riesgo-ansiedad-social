@@ -34,3 +34,26 @@ def test_un_certificado_inexistente_falla_de_forma_explicita(tmp_path):
 
     with pytest.raises(RuntimeError):
         construir_engine_options(db_ssl=True, db_ssl_ca=inexistente)
+
+
+def test_sin_verificar_se_pasa_un_contexto_que_no_comprueba_el_certificado():
+    """Con la verificacion apagada la conexion sigue cifrada pero no valida."""
+    opciones = construir_engine_options(
+        db_ssl=True, db_ssl_ca="", db_ssl_verify=False
+    )
+
+    contexto = opciones["connect_args"]["ssl"]
+    assert isinstance(contexto, ssl.SSLContext)
+    assert contexto.verify_mode == ssl.CERT_NONE
+    assert contexto.check_hostname is False
+
+
+def test_la_variable_de_entorno_desactiva_la_verificacion(monkeypatch):
+    """DB_SSL_VERIFY del entorno se respeta cuando no se pasa el parametro."""
+    monkeypatch.setenv("DB_SSL_VERIFY", "false")
+
+    opciones = construir_engine_options(db_ssl=True, db_ssl_ca="")
+
+    contexto = opciones["connect_args"]["ssl"]
+    assert contexto.verify_mode == ssl.CERT_NONE
+    assert contexto.check_hostname is False

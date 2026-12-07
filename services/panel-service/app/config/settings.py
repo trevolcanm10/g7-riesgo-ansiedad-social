@@ -61,6 +61,9 @@ class Config:
     # desarrollo local la conexion normal no lo usa.
     DB_SSL = _booleano("DB_SSL", False)
     DB_SSL_CA = os.getenv("DB_SSL_CA", "")
+    # Verificacion del certificado del servidor. Desactivada, la conexion sigue
+    # cifrada pero no comprueba el certificado ni el nombre del host.
+    DB_SSL_VERIFY = _booleano("DB_SSL_VERIFY", True)
 
     # Segundos de espera maxima de las consultas a otros microservicios. En el
     # plan gratuito de Render el servicio puede tardar en despertar, asi que
@@ -124,12 +127,21 @@ def construir_uri() -> str:
     )
 
 
-def construir_engine_options(db_ssl: Optional[bool] = None, db_ssl_ca: Optional[str] = None) -> dict:
+def construir_engine_options(
+    db_ssl: Optional[bool] = None,
+    db_ssl_ca: Optional[str] = None,
+    db_ssl_verify: Optional[bool] = None,
+) -> dict:
     """Construye las opciones del motor SQLAlchemy para la conexion a la base.
 
     Con ``DB_SSL`` activo se pasa un contexto SSL que valida el certificado
     del servidor y el nombre del host. Si ``DB_SSL_CA`` apunta a una CA
     privada se usa esa; si no, se usan las CA del sistema.
+
+    Con ``DB_SSL_VERIFY`` desactivado la conexion sigue cifrada, pero el
+    certificado y el nombre del host no se comprueban. Es el mismo criterio
+    que aplican los demas microservicios del equipo y solo hace falta cuando
+    el cluster entrega un certificado que no se puede validar.
 
     Los parametros son opcionales para poder probar la configuracion sin
     tocar el entorno.
@@ -138,6 +150,8 @@ def construir_engine_options(db_ssl: Optional[bool] = None, db_ssl_ca: Optional[
         db_ssl = _booleano("DB_SSL", False)
     if db_ssl_ca is None:
         db_ssl_ca = os.getenv("DB_SSL_CA", "")
+    if db_ssl_verify is None:
+        db_ssl_verify = _booleano("DB_SSL_VERIFY", True)
 
     if not db_ssl:
         return {}
@@ -151,6 +165,10 @@ def construir_engine_options(db_ssl: Optional[bool] = None, db_ssl_ca: Optional[
         contexto = ssl.create_default_context(cafile=str(ruta_ca))
     else:
         contexto = ssl.create_default_context()
+
+    if not db_ssl_verify:
+        contexto.check_hostname = False
+        contexto.verify_mode = ssl.CERT_NONE
 
     return {"connect_args": {"ssl": contexto}}
 
