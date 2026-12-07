@@ -22,7 +22,7 @@ info:
 servers:
   - url: http://localhost:5005
     description: Servidor de desarrollo local
-  - url: https://apim-g7-riesgo-ansiedad.azure-api.net/panel
+  - url: https://apim-g7-riesgo-ansiedad.azure-api.net/ps
     description: API Management (produccion)
 tags:
   - name: Atenciones

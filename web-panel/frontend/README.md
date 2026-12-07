@@ -189,13 +189,13 @@ esta en `openapi/panel.yaml`.
 
 | Llamada | Servicio |
 |---|---|
-| `POST /users/users/login` | Servicio de usuarios (emisor del token) |
-| `POST /panel/api/panel/atencion` | Servicio del panel |
-| `GET /panel/api/panel/estadisticas` | Servicio del panel |
-| `GET /panel/api/panel/informe` | Servicio del panel |
-| `GET /panel/api/panel/atenciones` | Servicio del panel |
+| `POST /u/users/login` | Servicio de usuarios (emisor del token) |
+| `POST /ps/api/panel/atencion` | Servicio del panel |
+| `GET /ps/api/panel/estadisticas` | Servicio del panel |
+| `GET /ps/api/panel/informe` | Servicio del panel |
+| `GET /ps/api/panel/atenciones` | Servicio del panel |
 
-El prefijo `/panel` corresponde al nombre con el que el microservicio se
+El prefijo `/ps` corresponde al nombre con el que el microservicio se
 publica en Azure API Management; dentro del servicio las rutas ya empiezan por
 `/api/panel`.
 # Modos de API
