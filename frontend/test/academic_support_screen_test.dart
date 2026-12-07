@@ -8,6 +8,8 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:provider/provider.dart';
 
 class FakeSupport implements AcademicSupportRepository {
+  int preferenceSaves = 0;
+  Map<String, dynamic>? savedPreferences;
   bool fail = false;
   bool empty = false;
   bool enrolled = false;
@@ -46,7 +48,10 @@ class FakeSupport implements AcademicSupportRepository {
     'timeZone': 'America/Lima',
   };
   @override
-  Future<void> savePreferences(Map<String, dynamic> value) async {}
+  Future<void> savePreferences(Map<String, dynamic> value) async {
+    preferenceSaves++;
+    savedPreferences = value;
+  }
   @override
   Future<void> interact(int id, String eventType) async {}
   @override
@@ -63,16 +68,45 @@ class FakeSupport implements AcademicSupportRepository {
   Future<Set<int>> enrollments() async => enrolled ? {7} : {};
 }
 
-Future<void> showCatalog(WidgetTester tester, FakeSupport repo) async {
+Future<void> showCatalog(WidgetTester tester, FakeSupport repo, {int initialTab = 2}) async {
   await tester.pumpWidget(
     MaterialApp(
       theme: ThemeData(extensions: const [AppColors.light]),
-      home: AcademicSupportCatalogScreen(repository: repo, initialTab: 2),
+      home: AcademicSupportCatalogScreen(repository: repo, initialTab: initialTab),
     ),
   );
 }
 
 void main() {
+  for (final (index, title) in [(0, 'Recursos'), (1, 'Tutorías'), (2, 'Talleres')]) {
+    testWidgets('Cancelar personalización después de escribir en $title no deja dependencias activas', (tester) async {
+      final repo = FakeSupport();
+      await showCatalog(tester, repo, initialTab: index);
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Personalizar recomendaciones'));
+      await tester.pumpAndSettle();
+      await tester.enterText(find.byType(TextField), 'bienestar, estudio');
+      await tester.tap(find.text('Cancelar'));
+      await tester.pumpAndSettle();
+      expect(tester.takeException(), isNull);
+      expect(repo.preferenceSaves, 0);
+      expect(find.text('Personalizar recomendaciones'), findsOneWidget);
+    });
+  }
+
+  testWidgets('Guardar conserva los intereses editados y cierra el diálogo', (tester) async {
+    final repo = FakeSupport();
+    await showCatalog(tester, repo);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Personalizar recomendaciones'));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byType(TextField), 'bienestar, estudio, bienestar');
+    await tester.tap(find.text('Guardar'));
+    await tester.pumpAndSettle();
+    expect(tester.takeException(), isNull);
+    expect(repo.preferenceSaves, 1);
+    expect(repo.savedPreferences?['interests'], ['bienestar', 'estudio']);
+  });
   testWidgets('student catalog hides synthetic resources and recommendations', (tester) async {
     final repo = FakeSupport()..includeSynthetic = true;
     await showCatalog(tester, repo);

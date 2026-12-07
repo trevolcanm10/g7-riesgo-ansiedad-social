@@ -290,40 +290,14 @@ class _AcademicSupportCatalogScreenState
     try {
       final current = await widget.repository.preferences();
       if (!mounted) return;
-      final controller = TextEditingController(
-        text: (current['interests'] as List<dynamic>? ?? const []).join(', '),
-      );
-      final save = await showDialog<bool>(
+      final interests = await showDialog<List<String>>(
         context: context,
-        builder: (context) => AlertDialog(
-          title: const Text('Tus intereses'),
-          content: TextField(
-            controller: controller,
-            decoration: const InputDecoration(
-              labelText: 'Temas separados por comas',
-              hintText: 'bienestar, estudio',
-            ),
-          ),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.pop(context, false),
-              child: const Text('Cancelar'),
-            ),
-            FilledButton(
-              onPressed: () => Navigator.pop(context, true),
-              child: const Text('Guardar'),
-            ),
-          ],
+        builder: (_) => _PreferencesDialog(
+          initialInterests: (current['interests'] as List<dynamic>? ?? const [])
+              .join(', '),
         ),
       );
-      if (save == true) {
-        final interests = controller.text
-            .split(',')
-            .map((s) => s.trim())
-            .where((s) => s.isNotEmpty)
-            .toSet()
-            .take(30)
-            .toList();
+      if (interests != null) {
         await widget.repository.savePreferences({
           'interests': interests,
           'courseCodes': current['courseCodes'] ?? <String>[],
@@ -333,7 +307,6 @@ class _AcademicSupportCatalogScreenState
         });
         await _load();
       }
-      controller.dispose();
     } catch (error) {
       if (mounted) {
         ScaffoldMessenger.of(
@@ -573,4 +546,59 @@ class _AcademicSupportCatalogScreenState
       ),
     );
   }
+}
+
+class _PreferencesDialog extends StatefulWidget {
+  final String initialInterests;
+  const _PreferencesDialog({required this.initialInterests});
+
+  @override
+  State<_PreferencesDialog> createState() => _PreferencesDialogState();
+}
+
+class _PreferencesDialogState extends State<_PreferencesDialog> {
+  late final TextEditingController _controller;
+
+  @override
+  void initState() {
+    super.initState();
+    _controller = TextEditingController(text: widget.initialInterests);
+  }
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => AlertDialog(
+    title: const Text('Tus intereses'),
+    content: TextField(
+      controller: _controller,
+      decoration: const InputDecoration(
+        labelText: 'Temas separados por comas',
+        hintText: 'bienestar, estudio',
+      ),
+    ),
+    actions: [
+      TextButton(
+        onPressed: () => Navigator.pop(context),
+        child: const Text('Cancelar'),
+      ),
+      FilledButton(
+        onPressed: () => Navigator.pop(
+          context,
+          _controller.text
+              .split(',')
+              .map((s) => s.trim())
+              .where((s) => s.isNotEmpty)
+              .toSet()
+              .take(30)
+              .toList(),
+        ),
+        child: const Text('Guardar'),
+      ),
+    ],
+  );
 }
