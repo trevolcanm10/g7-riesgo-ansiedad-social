@@ -18,6 +18,9 @@ void main() {
     expect(gateway.login, '${gateway.origin}/u/users/login');
     expect(gateway.evaluation, '${gateway.origin}/re/risk-evaluations');
     expect(gateway.usersOrigin, '${gateway.origin}/u');
+    expect(gateway.panelOrigin, '${gateway.origin}/ps');
+    expect(gateway.predictionOrigin, '${gateway.origin}/p');
+    expect(gateway.academicSupportOrigin, '${gateway.origin}/as');
   });
 
   test('dart-define selecciona rutas APIM o rutas locales independientes', () {
@@ -30,6 +33,7 @@ void main() {
       expect(AppConstants.login, '$origin/u/users/login');
       expect(AppConstants.usersMe, '$origin/u/users/me');
       expect(AppConstants.evaluar, '$origin/re/risk-evaluations');
+      expect(AppConstants.academicSupportBaseUrl, '$origin/as');
     } else {
       final usersOrigin = users.isEmpty ? AppConstants.baseUrl : users;
       expect(AppConstants.registroUsers, '$usersOrigin/users');

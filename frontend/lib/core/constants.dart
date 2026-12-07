@@ -320,8 +320,7 @@ class AppConstants {
   static String get orientacionMetricasTemas =>
       '$orientacionSolicitudes/metricas/conteo-temas';
 
-  // M5: el prefijo APIM todavía no está definido en este repositorio.
-  // En despliegue se configura la URL completa del servicio o del gateway.
+  // M5: APIM expone Academic Support bajo /as.
   static const String _academicSupportConfiguredUrl = String.fromEnvironment(
     'ACADEMIC_SUPPORT_BASE_URL',
   );
@@ -330,7 +329,8 @@ class AppConstants {
     if (_webDevProxy.isNotEmpty) return '$_webDevProxy/support';
     final configured = _configuredService(_academicSupportConfiguredUrl, 'ACADEMIC_SUPPORT_BASE_URL');
     if (configured.isNotEmpty) return configured;
-    if (_useApim || kReleaseMode) {
+    if (_useApim) return gateway.academicSupportOrigin;
+    if (kReleaseMode) {
       throw StateError('ACADEMIC_SUPPORT_BASE_URL no está configurada.');
     }
     try {

@@ -12,6 +12,9 @@ class ApiGatewayConfig {
   String get evaluation => '$origin/re/risk-evaluations';
   String get citasOrigin => '$origin/c';
   String get academicAgendaOrigin => '$origin/agenda';
+  String get panelOrigin => '$origin/ps';
+  String get predictionOrigin => '$origin/p';
+  String get academicSupportOrigin => '$origin/as';
   String get orientacionOrigin => '$origin/o';
 
   /// Never forward the APIM key to localhost or a different server/path.
