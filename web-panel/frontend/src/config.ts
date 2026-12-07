@@ -22,11 +22,16 @@ export const config = {
   directOrientacionUrl: import.meta.env.VITE_DIRECT_ORIENTACION_URL || 'https://g7-orientacion.onrender.com',
   directSupportUrl: import.meta.env.VITE_DIRECT_SUPPORT_URL || 'https://g7-academic-support.onrender.com',
   citasPath: import.meta.env.VITE_APIM_CITAS_PATH || '/c',
+  riskEvaluationPath: import.meta.env.VITE_APIM_RISK_EVALUATION_PATH || '/re',
+  predictionPath: import.meta.env.VITE_APIM_PREDICTION_PATH || '/p',
+  agendaPath: import.meta.env.VITE_APIM_AGENDA_PATH || '/agenda',
   orientacionPath: import.meta.env.VITE_APIM_ORIENTACION_PATH || '/o',
-  supportPath: import.meta.env.VITE_APIM_SUPPORT_PATH || '/academic-support',
+  supportPath: (import.meta.env.VITE_API_MODE || 'APIM') === 'APIM'
+    ? import.meta.env.VITE_APIM_SUPPORT_PATH || '/as'
+    : '/academic-support',
   panelPath: ['LOCAL', 'DIRECT'].includes(import.meta.env.VITE_API_MODE || '')
     ? '/api/panel'
-    : import.meta.env.VITE_APIM_PANEL_PATH || '/panel/api/panel',
+    : import.meta.env.VITE_APIM_PANEL_PATH || '/ps/api/panel',
   // Sufijo del microservicio de usuarios dentro de APIM. La ruta confirmada
   // por el equipo es /u/users (misma convencion que usa la app movil en
   // frontend/APIM.md).

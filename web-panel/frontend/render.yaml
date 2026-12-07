@@ -40,6 +40,18 @@ services:
       - key: VITE_APIM_SUBSCRIPTION_KEY
         sync: false
       - key: VITE_APIM_PANEL_PATH
-        value: /panel/api/panel
+        value: /ps/api/panel
       - key: VITE_APIM_USERS_PATH
         value: /u/users
+      - key: VITE_APIM_CITAS_PATH
+        value: /c
+      - key: VITE_APIM_RISK_EVALUATION_PATH
+        value: /re
+      - key: VITE_APIM_PREDICTION_PATH
+        value: /p
+      - key: VITE_APIM_AGENDA_PATH
+        value: /agenda
+      - key: VITE_APIM_ORIENTACION_PATH
+        value: /o
+      - key: VITE_APIM_SUPPORT_PATH
+        value: /as

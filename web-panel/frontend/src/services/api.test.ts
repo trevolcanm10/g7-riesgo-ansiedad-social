@@ -1,4 +1,4 @@
-﻿import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 const respuestaControlada = (cuerpo: unknown, estado = 200) =>
   new Response(JSON.stringify(cuerpo), {
@@ -12,7 +12,7 @@ describe('cliente HTTP del panel', () => {
     vi.stubEnv('VITE_API_MODE', 'APIM');
     vi.stubEnv('VITE_APIM_BASE_URL', 'https://apim-g7-riesgo-ansiedad.azure-api.net');
     vi.stubEnv('VITE_APIM_SUBSCRIPTION_KEY', 'clave-de-prueba');
-    vi.stubEnv('VITE_APIM_PANEL_PATH', '/panel/api/panel');
+    vi.stubEnv('VITE_APIM_PANEL_PATH', '/ps/api/panel');
     vi.stubEnv('VITE_APIM_USERS_PATH', '/u/users');
     vi.stubGlobal('fetch', vi.fn());
   });
@@ -39,12 +39,41 @@ describe('cliente HTTP del panel', () => {
     vi.stubGlobal('fetch', fetchMock);
 
     const { get } = await import('./api');
-    await get('/panel/api/panel/estadisticas', 'token-jwt');
+    await get('/ps/api/panel/estadisticas', 'token-jwt');
 
     const [url, opciones] = fetchMock.mock.calls[0];
-    expect(url).toBe('https://apim-g7-riesgo-ansiedad.azure-api.net/panel/api/panel/estadisticas');
+    expect(url).toBe('https://apim-g7-riesgo-ansiedad.azure-api.net/ps/api/panel/estadisticas');
     expect(opciones.headers['Ocp-Apim-Subscription-Key']).toBe('clave-de-prueba');
     expect(opciones.headers.Authorization).toBe('Bearer token-jwt');
+  });
+
+  it('usa /as en APIM para Apoyo con JWT y clave de suscripción', async () => {
+    const fetchMock = vi.fn().mockResolvedValue(respuestaControlada({ items: [], pagination: { total: 0 } }));
+    vi.stubGlobal('fetch', fetchMock);
+    const { config } = await import('../config');
+    const { get } = await import('./api');
+    await get(`${config.supportPath}/resources`, 'jwt');
+    expect(fetchMock.mock.calls[0][0]).toBe('https://apim-g7-riesgo-ansiedad.azure-api.net/as/resources');
+    expect(fetchMock.mock.calls[0][1].headers.Authorization).toBe('Bearer jwt');
+    expect(fetchMock.mock.calls[0][1].headers['Ocp-Apim-Subscription-Key']).toBe('clave-de-prueba');
+  });
+
+  it('configura los ocho prefijos APIM y envia la clave al gateway', async () => {
+    const fetchMock = vi.fn().mockImplementation(() => Promise.resolve(respuestaControlada({ ok: true })));
+    vi.stubGlobal('fetch', fetchMock);
+    const { config } = await import('../config');
+    const { get } = await import('./api');
+    const rutas = [config.usersPath, config.riskEvaluationPath, config.predictionPath,
+      config.citasPath, config.agendaPath, config.panelPath, config.supportPath,
+      config.orientacionPath];
+    expect(rutas).toEqual(['/u/users', '/re', '/p', '/c', '/agenda', '/ps/api/panel', '/as', '/o']);
+    for (const ruta of rutas) await get(`${ruta}/health`);
+    expect(fetchMock.mock.calls.map(([url]) => url)).toEqual(
+      rutas.map(ruta => `https://apim-g7-riesgo-ansiedad.azure-api.net${ruta}/health`),
+    );
+    for (const [, options] of fetchMock.mock.calls) {
+      expect(options.headers['Ocp-Apim-Subscription-Key']).toBe('clave-de-prueba');
+    }
   });
 
   it('en LOCAL dirige Users y Panel a sus puertos sin enviar la clave APIM', async () => {
@@ -114,7 +143,7 @@ describe('cliente HTTP del panel', () => {
     vi.stubGlobal('fetch', fetchMock);
 
     const { get } = await import('./api');
-    await expect(get('/panel/api/panel/estadisticas')).rejects.toThrow(/no es válida/i);
+    await expect(get('/ps/api/panel/estadisticas')).rejects.toThrow(/no es válida/i);
     expect(fetchMock).not.toHaveBeenCalled();
   });
 
@@ -124,7 +153,7 @@ describe('cliente HTTP del panel', () => {
     vi.stubGlobal('fetch', fetchMock);
 
     const { get } = await import('./api');
-    await expect(get('/panel/api/panel/estadisticas')).rejects.toThrow(/no es válida/i);
+    await expect(get('/ps/api/panel/estadisticas')).rejects.toThrow(/no es válida/i);
     expect(fetchMock).not.toHaveBeenCalled();
   });
 
@@ -134,7 +163,7 @@ describe('cliente HTTP del panel', () => {
     vi.stubGlobal('fetch', fetchMock);
 
     const { get } = await import('./api');
-    await expect(get('/panel/api/panel/estadisticas')).rejects.toThrow(/no está configurado/i);
+    await expect(get('/ps/api/panel/estadisticas')).rejects.toThrow(/no está configurado/i);
     expect(fetchMock).not.toHaveBeenCalled();
   });
 
@@ -145,7 +174,7 @@ describe('cliente HTTP del panel', () => {
     vi.stubGlobal('fetch', fetchMock);
 
     const { get } = await import('./api');
-    await expect(get('/panel/api/panel/estadisticas')).rejects.toThrow(/permiso/i);
+    await expect(get('/ps/api/panel/estadisticas')).rejects.toThrow(/permiso/i);
   });
 
   it('traduce un 401 a un mensaje de sesion', async () => {
@@ -155,7 +184,7 @@ describe('cliente HTTP del panel', () => {
     vi.stubGlobal('fetch', fetchMock);
 
     const { get } = await import('./api');
-    await expect(get('/panel/api/panel/estadisticas')).rejects.toThrow(/sesión/i);
+    await expect(get('/ps/api/panel/estadisticas')).rejects.toThrow(/sesión/i);
   });
 
   it('avisa al manejador de sesion cuando la respuesta es 401', async () => {
@@ -168,7 +197,7 @@ describe('cliente HTTP del panel', () => {
     const manejador = vi.fn();
     registrarManejadorDeSesion(manejador);
 
-    await expect(get('/panel/api/panel/estadisticas', 'jwt')).rejects.toThrow(/sesión/i);
+    await expect(get('/ps/api/panel/estadisticas', 'jwt')).rejects.toThrow(/sesión/i);
 
     expect(manejador).toHaveBeenCalledTimes(1);
 
@@ -185,7 +214,7 @@ describe('cliente HTTP del panel', () => {
     const manejador = vi.fn();
     registrarManejadorDeSesion(manejador);
 
-    await expect(get('/panel/api/panel/estadisticas', 'jwt')).rejects.toThrow(/permiso/i);
+    await expect(get('/ps/api/panel/estadisticas', 'jwt')).rejects.toThrow(/permiso/i);
 
     expect(manejador).not.toHaveBeenCalled();
   });
@@ -203,7 +232,7 @@ describe('servicios del panel', () => {
     vi.stubEnv('VITE_API_MODE', 'APIM');
     vi.stubEnv('VITE_APIM_BASE_URL', 'https://apim-g7-riesgo-ansiedad.azure-api.net');
     vi.stubEnv('VITE_APIM_SUBSCRIPTION_KEY', 'clave-de-prueba');
-    vi.stubEnv('VITE_APIM_PANEL_PATH', '/panel/api/panel');
+    vi.stubEnv('VITE_APIM_PANEL_PATH', '/ps/api/panel');
     vi.stubEnv('VITE_APIM_USERS_PATH', '/u/users');
     vi.stubGlobal('fetch', vi.fn());
   });
