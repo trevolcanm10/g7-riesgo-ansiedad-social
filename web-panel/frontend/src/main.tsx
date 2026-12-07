@@ -12,6 +12,9 @@ import Informes from './pages/Informes';
 import Login from './pages/Login';
 import Preparada from './pages/Preparada';
 import RegistroAtencion from './pages/RegistroAtencion';
+import Citas from './pages/Citas';
+import Orientacion from './pages/Orientacion';
+import ApoyoAcademico from './pages/ApoyoAcademico';
 import './styles.css';
 
 function App() {
@@ -30,9 +33,9 @@ function App() {
         <Route path="atencion" element={<RegistroAtencion />} />
         <Route path="informes" element={<Informes />} />
 
-        {/* Rutas preparadas para futuros microservicios. */}
-        <Route path="orientacion" element={<Preparada ruta="/orientacion" />} />
-        <Route path="citas" element={<Preparada ruta="/citas" />} />
+        <Route path="orientacion" element={<Orientacion />} />
+        <Route path="citas" element={<Citas />} />
+        <Route path="apoyo" element={<ApoyoAcademico />} />
         <Route path="agenda" element={<Preparada ruta="/agenda" />} />
       </Route>
 

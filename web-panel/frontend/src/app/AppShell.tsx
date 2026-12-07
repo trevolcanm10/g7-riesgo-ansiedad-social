@@ -12,6 +12,7 @@ import {
   LogOut,
   Menu,
   MessageSquareHeart,
+  BookOpen,
   X,
 } from 'lucide-react';
 import { useSesion } from './AuthContext';
@@ -25,6 +26,7 @@ const ICONOS = {
   orientacion: MessageSquareHeart,
   citas: CalendarDays,
   agenda: ClipboardList,
+  apoyo: BookOpen,
 };
 
 /**

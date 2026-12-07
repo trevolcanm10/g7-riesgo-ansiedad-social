@@ -9,7 +9,7 @@ export interface EntradaNav {
   etiqueta: string;
   descripcion: string;
   /** Icono lucide-react. */
-  icono: 'panel' | 'registro' | 'informe' | 'orientacion' | 'citas' | 'agenda';
+  icono: 'panel' | 'registro' | 'informe' | 'orientacion' | 'citas' | 'agenda' | 'apoyo';
   /** Una ruta preparada todavia no tiene microservicio conectado. */
   preparado?: boolean;
 }
@@ -38,14 +38,18 @@ export const NAVEGACION: EntradaNav[] = [
     etiqueta: 'Orientación',
     descripcion: 'Bandeja de solicitudes de orientación confidencial.',
     icono: 'orientacion',
-    preparado: true,
   },
   {
     ruta: '/citas',
     etiqueta: 'Citas',
     descripcion: 'Agenda de citas del personal institucional.',
     icono: 'citas',
-    preparado: true,
+  },
+  {
+    ruta: '/apoyo',
+    etiqueta: 'Apoyo Académico',
+    descripcion: 'Gestionar tutorías, talleres y materiales.',
+    icono: 'apoyo',
   },
   {
     ruta: '/agenda',
@@ -63,5 +67,6 @@ export const TITULOS: Record<string, string> = {
   '/informes': 'Informes mensuales',
   '/orientacion': 'Orientación confidencial',
   '/citas': 'Citas',
+  '/apoyo': 'Apoyo Académico',
   '/agenda': 'Agenda',
 };

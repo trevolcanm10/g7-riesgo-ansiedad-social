@@ -84,22 +84,26 @@ function validarConfiguracion(ruta: string): string {
   }
 
   if (config.mode === 'LOCAL' || config.mode === 'DIRECT') {
-    const base = ruta.startsWith(`${config.usersPath}/`)
-      ? (config.mode === 'LOCAL' ? config.localUsersUrl : config.directUsersUrl)
-      : ruta.startsWith(`${config.panelPath}/`)
-        ? (config.mode === 'LOCAL' ? config.localPanelUrl : config.directPanelUrl)
-        : null;
+    const local = config.mode === 'LOCAL';
+    const destinos = [
+      { prefijo: config.usersPath, base: local ? config.localUsersUrl : config.directUsersUrl, quitar: false },
+      { prefijo: config.panelPath, base: local ? config.localPanelUrl : config.directPanelUrl, quitar: false },
+      { prefijo: config.citasPath, base: local ? config.localCitasUrl : config.directCitasUrl, quitar: true },
+      { prefijo: config.orientacionPath, base: local ? config.localOrientacionUrl : config.directOrientacionUrl, quitar: true },
+      { prefijo: config.supportPath, base: local ? config.localSupportUrl : config.directSupportUrl, quitar: true },
+    ];
+    const destino = destinos.find(({ prefijo }) => ruta.startsWith(`${prefijo}/`));
+    const base = destino?.base;
     if (!base) throw new ApiError('La ruta del servicio no es válida.', 0);
     let url: URL;
     try { url = new URL(base); }
     catch { throw new ApiError('La configuración local no es válida.', 0); }
-    const local = config.mode === 'LOCAL';
     if ((local ? url.protocol !== 'http:' || !['localhost', '127.0.0.1'].includes(url.hostname)
       : url.protocol !== 'https:' || !url.hostname.endsWith('.onrender.com'))
         || url.username || url.password || url.pathname !== '/' || url.search || url.hash) {
       throw new ApiError(local ? 'La configuración local no es válida.' : 'La configuración directa no es válida.', 0);
     }
-    return `${url.origin}${ruta}`;
+    return `${url.origin}${destino?.quitar ? ruta.slice(destino.prefijo.length) : ruta}`;
   }
 
   if (config.mode !== 'APIM') {
@@ -145,7 +149,7 @@ function cabeceras(conToken?: string | null): Record<string, string> {
  * Ejecuta una peticion contra el gateway y devuelve el cuerpo parseado.
  */
 async function peticion<T>(
-  metodo: 'GET' | 'POST',
+  metodo: 'GET' | 'POST' | 'PATCH' | 'DELETE',
   ruta: string,
   opciones: { cuerpo?: unknown; token?: string | null } = {},
 ): Promise<T> {
@@ -203,6 +207,14 @@ export function get<T>(ruta: string, token?: string | null): Promise<T> {
 /** Ejecuta una peticion POST. */
 export function post<T>(ruta: string, cuerpo: unknown, token?: string | null): Promise<T> {
   return peticion<T>('POST', ruta, { cuerpo, token });
+}
+
+export function patch<T>(ruta: string, cuerpo: unknown, token?: string | null): Promise<T> {
+  return peticion<T>('PATCH', ruta, { cuerpo, token });
+}
+
+export function eliminar(ruta: string, token?: string | null): Promise<void> {
+  return peticion<void>('DELETE', ruta, { token });
 }
 
 /**

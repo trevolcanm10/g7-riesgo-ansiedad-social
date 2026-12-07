@@ -17,6 +17,23 @@ describe('cliente HTTP del panel', () => {
     vi.stubGlobal('fetch', vi.fn());
   });
 
+  it('envía PATCH y DELETE a servicios DIRECT con JWT y sin clave APIM', async () => {
+    vi.stubEnv('VITE_API_MODE', 'DIRECT');
+    vi.stubEnv('VITE_APIM_SUBSCRIPTION_KEY', '');
+    const fetchMock = vi.fn().mockResolvedValueOnce(respuestaControlada({ status: 'CONFIRMADA' }))
+      .mockResolvedValueOnce(new Response(null, { status: 204 }));
+    vi.stubGlobal('fetch', fetchMock);
+    const { patch, eliminar } = await import('./api');
+    await patch('/c/appointments/7/status', { status: 'CONFIRMADA' }, 'jwt');
+    await eliminar('/academic-support/resources/3', 'jwt');
+    expect(fetchMock.mock.calls[0][0]).toBe('https://g7-riesgo-ansiedad-citas.onrender.com/appointments/7/status');
+    expect(fetchMock.mock.calls[0][1].method).toBe('PATCH');
+    expect(fetchMock.mock.calls[0][1].headers.Authorization).toBe('Bearer jwt');
+    expect(fetchMock.mock.calls[0][1].headers['Ocp-Apim-Subscription-Key']).toBeUndefined();
+    expect(fetchMock.mock.calls[1][0]).toBe('https://g7-academic-support.onrender.com/resources/3');
+    expect(fetchMock.mock.calls[1][1].method).toBe('DELETE');
+  });
+
   it('envia la clave de suscripcion y el token a la peticion', async () => {
     const fetchMock = vi.fn().mockResolvedValue(respuestaControlada({ total_atenciones: 3 }));
     vi.stubGlobal('fetch', fetchMock);

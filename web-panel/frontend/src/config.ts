@@ -15,6 +15,15 @@ export const config = {
   localPanelUrl: import.meta.env.VITE_LOCAL_PANEL_URL || 'http://localhost:5005',
   directUsersUrl: import.meta.env.VITE_DIRECT_USERS_URL || '',
   directPanelUrl: import.meta.env.VITE_DIRECT_PANEL_URL || '',
+  localCitasUrl: import.meta.env.VITE_LOCAL_CITAS_URL || 'http://localhost:3004',
+  localOrientacionUrl: import.meta.env.VITE_LOCAL_ORIENTACION_URL || 'http://localhost:5002',
+  localSupportUrl: import.meta.env.VITE_LOCAL_SUPPORT_URL || 'http://localhost:5003',
+  directCitasUrl: import.meta.env.VITE_DIRECT_CITAS_URL || 'https://g7-riesgo-ansiedad-citas.onrender.com',
+  directOrientacionUrl: import.meta.env.VITE_DIRECT_ORIENTACION_URL || 'https://g7-orientacion.onrender.com',
+  directSupportUrl: import.meta.env.VITE_DIRECT_SUPPORT_URL || 'https://g7-academic-support.onrender.com',
+  citasPath: import.meta.env.VITE_APIM_CITAS_PATH || '/c',
+  orientacionPath: import.meta.env.VITE_APIM_ORIENTACION_PATH || '/o',
+  supportPath: import.meta.env.VITE_APIM_SUPPORT_PATH || '/academic-support',
   panelPath: ['LOCAL', 'DIRECT'].includes(import.meta.env.VITE_API_MODE || '')
     ? '/api/panel'
     : import.meta.env.VITE_APIM_PANEL_PATH || '/panel/api/panel',
