@@ -128,6 +128,7 @@ cp .env.example .env
 | `DB_PASS` | Contrasena MySQL | (vacio) |
 | `DB_SSL` | Activa TLS en la conexion a la base (TiDB Cloud lo exige) | `false` |
 | `DB_SSL_CA` | Ruta del archivo CA privada dentro del contenedor | (vacio) |
+| `DB_SSL_VERIFY` | Verifica el certificado del servidor de base (desactivala solo si el cluster entrega un certificado que no valida contra las CA del sistema) | `true` |
 | `JWT_SECRET` | Secreto compartido con `users` para validar tokens | (vacio) |
 | `USERS_BASE_URL` | Base del servicio `users` (consulta HTTP) | (vacio) |
 | `RISK_EVALUATION_BASE_URL` | Base de `riskEvaluation` (correlacion de riesgo por HTTP) | (vacio) |
@@ -310,20 +311,27 @@ con la base en TiDB Cloud (plan Starter).
    Comprobar con `SHOW TABLES;`. TiDB usa el **puerto 4000**.
 2. **TLS.** TiDB exige TLS: en el panel de Render hay que poner `DB_SSL=true`
    y, si el servidor entrega una CA privada, `DB_SSL_CA` con la ruta del
-   archivo dentro del contenedor.
+   archivo dentro del contenedor. `DB_SSL_VERIFY=false` desactiva la
+   verificacion del certificado (mismo criterio que usan `users`,
+   `riskEvaluation` y `citas`): solo hace falta si el handshake falla.
 3. **Variables en Render.** `DB_HOST`, `DB_PORT` (4000), `DB_NAME`
-   (`db_panel`), `DB_USER`, `DB_PASS`, `JWT_SECRET` (**el mismo que usa el
-   servicio de usuarios**), `USERS_BASE_URL`, `RISK_EVALUATION_BASE_URL` y
-   `CORS_ALLOW_ORIGIN` con el origen del panel web. Las credenciales solo se
-   escriben en el panel de Render, nunca en el repositorio ni en documentos.
+   (`db_panel`), `DB_USER` (**con el prefijo del cluster**, por ejemplo
+   `3Q2nhSrQq1Ky5o4.panel_app`: TiDB Serverless lo exige), `DB_PASS`,
+   `JWT_SECRET` (**el mismo que usa el servicio de usuarios**),
+   `USERS_BASE_URL`, `RISK_EVALUATION_BASE_URL` y `CORS_ALLOW_ORIGIN` con el
+   origen del panel web (mientras el panel no se publique en un servidor
+   publico, `http://localhost:5174`). Las credenciales solo se escriben en el
+   panel de Render, nunca en el repositorio ni en documentos.
 4. **Plantilla de despliegue.** [`render.yaml`](render.yaml) describe el
-   servicio web (plan gratuito, imagen Docker, chequeo de salud
-   `/api/panel/health`).
+   servicio web (plan gratuito, imagen Docker, rama `feature/panel-gerardo`,
+   chequeo de salud `/api/panel/health`). En Render: *New* -> *Blueprint* ->
+   repositorio -> **Blueprint Path `services/panel-service/render.yaml`** ->
+   rama `feature/panel-gerardo` -> *Apply*. El microservicio todavia no esta
+   en la rama principal del repositorio, por eso el blueprint fija la rama.
 5. **Notas del plan gratuito.** El servicio se duerme y la primera peticion
-   puede tardar: por eso `EXTERNAL_TIMEOUT_SECONDS` es configurable. El esquema
-   debe estar aplicado **antes** del primer despliegue, porque el chequeo de
-   salud consulta la base. Con el repositorio conectado por URL el despliegue
-   es manual (`Manual Deploy`).
+   puede tardar: por eso `EXTERNAL_TIMEOUT_SECONDS` es configurable y el guion
+   de pruebas reintenta. El esquema debe estar aplicado **antes** del primer
+   despliegue, porque el chequeo de salud consulta la base.
 6. **Comprobacion.**
 
    ```bash
@@ -340,7 +348,7 @@ con la base en TiDB Cloud (plan Starter).
 pytest tests/ -q
 ```
 
-**Esperado: `79 passed`.** Las pruebas corren sobre **SQLite en memoria**
+**Esperado: `123 passed`.** Las pruebas corren sobre **SQLite en memoria**
 (`sqlite:///:memory:`), sin tocar MySQL ni requerir conexion externa. No
 invocan servicios externos: los clientes HTTP se sustituyen con dobles de
 prueba.
@@ -353,6 +361,20 @@ python scripts/verificacion_e2e.py
 
 **Esperado: `VERIFICACION SUPERADA`** (26 comprobaciones). Levanta la
 aplicacion, genera un token JWT real y ejercita los endpoints por HTTP.
+
+Y el guion de pruebas contra el servicio ya desplegado:
+
+```bash
+PANEL_URL=https://TU-SERVICIO.onrender.com python scripts/pruebas_render.py
+```
+
+**Esperado: `11/11`.** Comprueba el chequeo de salud, los `401` y `403` de
+autorizacion, el registro de una atencion, las estadisticas con la regla k=5
+y el informe CSV. Solo necesita `PANEL_URL`; si faltan las credenciales de
+`users`, los dos pasos de inicio de sesion quedan `[OMITIDO]` y los tokens se
+firman con el `JWT_SECRET` local. Reintenta ante `502`/`503`, porque el plan
+gratuito tarda en despertar. Al final imprime el `DELETE` de los datos de
+prueba (no lo ejecuta).
 
 Cobertura:
 

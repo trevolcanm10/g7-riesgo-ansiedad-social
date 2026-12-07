@@ -1,5 +1,11 @@
 # Despliegue del panel web institucional (frontend) como sitio estatico de Render.
 #
+# NO APLICAR TODAVIA. La clave de suscripcion del APIM quedaria visible
+# dentro del JavaScript que descarga el navegador. Mientras tanto el panel
+# web se prueba en local con el proxy de Vite (VITE_DEV_PROXY=true) y el
+# microservicio en Render. Este blueprint quedara util cuando exista una
+# clave propia para el panel.
+#
 # El frontend es una SPA de Vite: Render la compila y publica los archivos de
 # dist/. Las variables VITE_* quedan incrustadas en el bundle en tiempo de
 # build, asi que deben existir antes del build y, si cambian, hay que volver

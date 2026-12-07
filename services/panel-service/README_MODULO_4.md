@@ -437,13 +437,21 @@ Pasos que dependen de cuentas externas (los hace la persona, no el repositorio):
 | Cargar las variables en el panel de Render | Persona responsable | `JWT_SECRET` (el mismo de Usuarios), `DB_*`, `USERS_BASE_URL`, `RISK_EVALUATION_BASE_URL`, `CORS_ALLOW_ORIGIN` |
 | Redesplegar Usuarios y Evaluacion con los cambios aprobados | Administradores de esos servicios | El panel degrada solo si no se han desplegado |
 | Registrar la ruta `/panel` en el APIM | Administracion del gateway | Operaciones = las 5 de `openapi/panel.yaml` |
-| Publicar el panel web como sitio estatico | Persona responsable | Blueprint [`web-panel/frontend/render.yaml`](../../web-panel/frontend/render.yaml) y clave de suscripcion del APIM |
+| Probar el panel web en local | Persona responsable | `npm run dev` en `web-panel/frontend` con el proxy de Vite (`VITE_DEV_PROXY=true`) |
 
-El panel web se publica aparte del microservicio: es un sitio estatico de
-Render con su propio blueprint, en
-[`web-panel/frontend/render.yaml`](../../web-panel/frontend/render.yaml). Al
-crear el Blueprint en Render se indica esa ruta. El origen que sirve el
-sitio es el que va en `CORS_ALLOW_ORIGIN` del microservicio de panel.
+El panel web **no se publica todavia** en un servidor publico: la clave de
+suscripcion del APIM quedaria visible dentro del JavaScript que descarga el
+navegador. Para la demostracion se usa el **proxy de Vite** en desarrollo
+(`VITE_DEV_PROXY=true`): el navegador llama a su propio origen y el servidor
+de desarrollo reenvia al APIM (`/u`) y al microservicio del panel
+(`/panel/api/panel`). Asi no hace falta ni una politica de CORS en el gateway
+ni la ruta `/panel` todavia, y la clave no llega al navegador.
+
+Cuando exista la clave propia para el panel, se podria publicar como sitio
+estatico de Render con
+[`web-panel/frontend/render.yaml`](../../web-panel/frontend/render.yaml); el
+origen que serviria ese sitio es el que va en `CORS_ALLOW_ORIGIN` del
+microservicio de panel.
 
 ---
 
