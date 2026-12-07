@@ -5,6 +5,13 @@ import '../entities/usuario.dart';
 /// Define el contrato para operaciones de autenticación sin depender
 /// de detalles de implementación (API, almacenamiento local, etc.).
 abstract class AuthRepository {
+  Future<Usuario> actualizarPerfil({
+    required String nombres,
+    required String apellidos,
+    required String codigo,
+    required String escuela,
+    required int ciclo,
+  });
   Future<({String token, Usuario usuario})?> restaurarSesion();
 
   /// Autentica un usuario con correo y contraseña.

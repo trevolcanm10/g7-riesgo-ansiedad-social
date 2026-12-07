@@ -160,6 +160,65 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/MessageError"
+    patch:
+      tags:
+        - Users
+      summary: Actualizar los datos del usuario autenticado
+      description: Solo ESTUDIANTE y ADMINISTRADOR pueden actualizar sus propios datos mediante el ID del JWT.
+      operationId: updateUser
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UpdateUserRequest"
+            example:
+              names: Jhon
+      responses:
+        "200":
+          description: Usuario actualizado
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/User"
+        "400":
+          description: Datos enviados no válidos, o no se envió ningún campo modificable
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ValidationError"
+        "401":
+          description: Falta un token válido
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/MessageError"
+        "403":
+          description: El rol no tiene permiso para actualizar usuarios
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/MessageError"
+        "404":
+          description: Usuario no encontrado
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/MessageError"
+        "409":
+          description: El código de estudiante ya está registrado
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/MessageError"
+        "500":
+          description: Error interno del servidor
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/MessageError"
   /users/{id}:
     get:
       tags:
@@ -197,72 +256,6 @@ paths:
                 $ref: "#/components/schemas/MessageError"
         "404":
           description: Usuario no encontrado
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/MessageError"
-        "500":
-          description: Error interno del servidor
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/MessageError"
-    patch:
-      tags:
-        - Users
-      summary: Actualizar parcialmente un usuario
-      operationId: updateUser
-      security:
-        - bearerAuth: []
-      parameters:
-        - name: id
-          in: path
-          required: true
-          description: ID entero positivo del usuario
-          schema:
-            type: integer
-            minimum: 1
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              $ref: "#/components/schemas/UpdateUserRequest"
-            example:
-              names: Jhon
-      responses:
-        "200":
-          description: Usuario actualizado
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/User"
-        "400":
-          description: ID o datos enviados no válidos, o no se envió ningún campo modificable
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/ValidationError"
-        "401":
-          description: Falta un token válido
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/MessageError"
-        "403":
-          description: El rol no tiene permiso para actualizar usuarios
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/MessageError"
-        "404":
-          description: Usuario no encontrado
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/MessageError"
-        "409":
-          description: El código de estudiante ya está registrado
           content:
             application/json:
               schema:

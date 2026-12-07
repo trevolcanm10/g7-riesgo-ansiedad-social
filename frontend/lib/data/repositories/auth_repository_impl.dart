@@ -17,6 +17,36 @@ class AuthRepositoryImpl implements AuthRepository {
 
   AuthRepositoryImpl(this._remoteDataSource, this._store);
 
+  @override
+  Future<Usuario> actualizarPerfil({
+    required String nombres,
+    required String apellidos,
+    required String codigo,
+    required String escuela,
+    required int ciclo,
+  }) async {
+    final generation = _generation;
+    final session = await _storage(_store.read);
+    if (session == null ||
+        session.usersOrigin != AppConstants.usersOrigin ||
+        generation != _generation) {
+      throw StateError(
+        'La sesión no está disponible. Inicia sesión nuevamente.',
+      );
+    }
+    final result = await _remoteDataSource.actualizarPerfil({
+      'names': nombres.trim(),
+      'surnames': apellidos.trim(),
+      'code': codigo.trim(),
+      'school': escuela.trim(),
+      'cycle': ciclo,
+    });
+    if (generation != _generation) {
+      throw StateError('La sesión cambió durante la actualización.');
+    }
+    return result.toEntity();
+  }
+
   Future<T> _storage<T>(Future<T> Function() action) {
     final result = _storageQueue.then((_) => action());
     _storageQueue = result.then<void>(

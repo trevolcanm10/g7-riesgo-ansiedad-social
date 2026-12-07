@@ -15,6 +15,37 @@ class AuthRemoteDataSource {
 
   AuthRemoteDataSource(this._apiService);
   void setSessionToken(String? token) => _apiService.setToken(token);
+  Future<UsuarioModel> actualizarPerfil(Map<String, dynamic> body) async {
+    try {
+      return UsuarioModel.fromJson(
+        await _apiService.patch(
+          AppConstants.usersMe,
+          body: body,
+          expectedStatus: 200,
+        ),
+      );
+    } on ApiException catch (error) {
+      if (error.statusCode == 409) {
+        throw Exception('El código ya está registrado.');
+      }
+      if (error.statusCode == 400) {
+        throw Exception('Revisa los datos ingresados.');
+      }
+      if (error.statusCode == 401 || error.statusCode == 403) {
+        throw Exception(
+          'La sesión no tiene permiso para actualizar el perfil.',
+        );
+      }
+      throw Exception('No se pudo actualizar el perfil. Inténtalo de nuevo.');
+    } on TimeoutException {
+      throw Exception('El servidor tardó en responder. Inténtalo de nuevo.');
+    } on http.ClientException {
+      throw Exception('No se pudo conectar con el servicio de usuarios.');
+    } on FormatException {
+      throw Exception('El servidor devolvió un perfil inesperado.');
+    }
+  }
+
   Future<UsuarioModel> getMe(String token, {String? url}) async =>
       UsuarioModel.fromJson(
         await _apiService.getWithToken(url ?? AppConstants.usersMe, token),

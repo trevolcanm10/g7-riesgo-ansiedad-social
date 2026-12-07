@@ -5,6 +5,7 @@ import '../../../domain/usecases/login_usecase.dart';
 import '../../../domain/usecases/register_usecase.dart';
 import '../../../domain/usecases/logout_usecase.dart';
 import '../../../domain/usecases/restaurar_sesion_usecase.dart';
+import '../../../domain/usecases/actualizar_perfil_usecase.dart';
 
 /// ViewModel encargado de la autenticación (Login y Registro).
 ///
@@ -17,11 +18,13 @@ class AuthViewModel extends ChangeNotifier {
   final LogoutUseCase _logoutUseCase;
 
   final RestaurarSesionUseCase? _restore;
+  final ActualizarPerfilUseCase? _updateProfile;
   AuthViewModel(
     this._loginUseCase,
     this._registerUseCase,
     this._logoutUseCase, [
     this._restore,
+    this._updateProfile,
   ]);
   bool isRestoring = false;
   bool sessionChecked = false;
@@ -92,6 +95,50 @@ class AuthViewModel extends ChangeNotifier {
   bool get esPersonalUnayoe =>
       rol == 'PERSONAL_UNAYOE' || rol == 'ADMINISTRADOR';
   bool get esAdministrador => rol == 'ADMINISTRADOR';
+  bool get puedeEditarPerfil =>
+      isAuthenticated && (rol == 'ESTUDIANTE' || rol == 'ADMINISTRADOR');
+  bool isUpdatingProfile = false;
+  String? profileError;
+
+  Future<bool> actualizarPerfil({
+    required String nombres,
+    required String apellidos,
+    required String codigo,
+    required String escuela,
+    required int ciclo,
+  }) async {
+    if (!puedeEditarPerfil || isUpdatingProfile || _updateProfile == null) {
+      return false;
+    }
+    final operation = _operation;
+    isUpdatingProfile = true;
+    profileError = null;
+    notifyListeners();
+    try {
+      final updated = await _updateProfile(
+        nombres: nombres,
+        apellidos: apellidos,
+        codigo: codigo,
+        escuela: escuela,
+        ciclo: ciclo,
+      );
+      if (operation != _operation || !_isAuthenticated) return false;
+      _usuario = updated;
+      return true;
+    } catch (error) {
+      if (operation == _operation) {
+        profileError = error is Exception
+            ? error.toString().replaceFirst(RegExp(r'^Exception: '), '')
+            : 'No se pudo actualizar el perfil. Inténtalo de nuevo.';
+      }
+      return false;
+    } finally {
+      if (operation == _operation) {
+        isUpdatingProfile = false;
+        notifyListeners();
+      }
+    }
+  }
 
   // ==========================================
   // LOGIN

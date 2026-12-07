@@ -19,6 +19,14 @@ import 'package:provider/provider.dart';
 
 class _AuthRepo implements AuthRepository {
   @override
+  Future<Usuario> actualizarPerfil({
+    required String nombres,
+    required String apellidos,
+    required String codigo,
+    required String escuela,
+    required int ciclo,
+  }) => throw UnimplementedError();
+  @override
   Future<({String token, Usuario usuario})> login({
     required String correo,
     required String contrasena,

@@ -22,6 +22,14 @@ import 'package:ansiedad_ml_app/presentation/viewmodels/escuela_viewmodel.dart';
 /// errores y envíos lentos.
 class _AuthRepositoryPrueba implements AuthRepository {
   @override
+  Future<Usuario> actualizarPerfil({
+    required String nombres,
+    required String apellidos,
+    required String codigo,
+    required String escuela,
+    required int ciclo,
+  }) => throw UnimplementedError();
+  @override
   Future<({String token, Usuario usuario})?> restaurarSesion() async => null;
   bool registroLlamado = false;
   int registroLlamas = 0;
@@ -33,7 +41,8 @@ class _AuthRepositoryPrueba implements AuthRepository {
     String contrasena,
     String escuela,
     int ciclo,
-  })? ultimoRegistro;
+  })?
+  ultimoRegistro;
   Object? errorAInsertar;
   Completer<void>? espera;
 
@@ -96,9 +105,7 @@ Future<_AuthRepositoryPrueba> _pumpRegistro(WidgetTester tester) async {
   await tester.pumpWidget(
     MultiProvider(
       providers: [
-        ChangeNotifierProvider<EscuelaViewModel>.value(
-          value: escuelaViewModel,
-        ),
+        ChangeNotifierProvider<EscuelaViewModel>.value(value: escuelaViewModel),
         ChangeNotifierProvider(
           create: (_) => AuthViewModel(
             LoginUseCase(authRepository),
@@ -278,18 +285,15 @@ void main() {
 
       expect(authRepository.registroLlamas, 1);
       final registro = authRepository.ultimoRegistro;
-      expect(
-        registro,
-        (
-          nombres: 'Ana',
-          apellidos: 'Torres Vargas',
-          codigo: '0012345',
-          correo: 'ana@correo.com',
-          contrasena: 'clave123456',
-          escuela: 'Administración',
-          ciclo: 3,
-        ),
-      );
+      expect(registro, (
+        nombres: 'Ana',
+        apellidos: 'Torres Vargas',
+        codigo: '0012345',
+        correo: 'ana@correo.com',
+        contrasena: 'clave123456',
+        escuela: 'Administración',
+        ciclo: 3,
+      ));
       // Escuela viaja únicamente como nombre (sin facultad ni área).
       expect(registro!.escuela, isNot(contains('Facultad')));
       // Código como texto y ciclo como entero.
@@ -372,8 +376,9 @@ void main() {
       tester,
     ) async {
       final authRepository = await _pumpRegistro(tester);
-      authRepository.errorAInsertar =
-          Exception('Datos de registro inválidos: Email inválido');
+      authRepository.errorAInsertar = Exception(
+        'Datos de registro inválidos: Email inválido',
+      );
       await _llenarFormulario(tester);
       await _seleccionarEscuela(tester, 'Administración');
 
@@ -427,7 +432,10 @@ void main() {
       await tester.tap(boton);
       await tester.pump();
 
-      expect(tester.widget<ElevatedButton>(find.byType(ElevatedButton)).onPressed, isNull);
+      expect(
+        tester.widget<ElevatedButton>(find.byType(ElevatedButton)).onPressed,
+        isNull,
+      );
       expect(find.byType(CircularProgressIndicator), findsOneWidget);
 
       // Los datos del formulario se conservan durante el envío.
@@ -449,9 +457,7 @@ void main() {
     });
   });
 
-  testWidgets('la escuela profesional es un campo obligatorio', (
-    tester,
-  ) async {
+  testWidgets('la escuela profesional es un campo obligatorio', (tester) async {
     final authRepository = await _pumpRegistro(tester);
 
     final campos = find.byType(TextFormField);

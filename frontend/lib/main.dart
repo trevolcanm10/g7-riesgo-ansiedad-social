@@ -30,6 +30,7 @@ import 'data/datasources/remote/orientacion_remote_datasource.dart';
 import 'domain/usecases/login_usecase.dart';
 import 'domain/usecases/register_usecase.dart';
 import 'domain/usecases/logout_usecase.dart';
+import 'domain/usecases/actualizar_perfil_usecase.dart';
 import 'domain/usecases/evaluar_riesgo_usecase.dart';
 import 'domain/usecases/obtener_historial_usecase.dart';
 import 'domain/usecases/obtener_estadisticas_medico_usecase.dart';
@@ -110,6 +111,7 @@ class _AnsiedadAppState extends State<AnsiedadApp> {
     final loginUseCase = LoginUseCase(authRepository);
     final registerUseCase = RegisterUseCase(authRepository);
     final logoutUseCase = LogoutUseCase(authRepository);
+    final actualizarPerfilUseCase = ActualizarPerfilUseCase(authRepository);
     final evaluarRiesgoUseCase = EvaluarRiesgoUseCase(evaluacionRepository);
     final obtenerHistorialUseCase = ObtenerHistorialUseCase(
       evaluacionRepository,
@@ -136,6 +138,7 @@ class _AnsiedadAppState extends State<AnsiedadApp> {
       registerUseCase,
       logoutUseCase,
       RestaurarSesionUseCase(authRepository),
+      actualizarPerfilUseCase,
     );
     final citasVM = CitasViewModel(citasRepository);
     final agendaVM = AgendaUnayoeViewModel(citasRepository);

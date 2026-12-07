@@ -5,6 +5,7 @@ import '../../../core/app_icons.dart';
 import '../../../core/app_colors.dart';
 import '../../../presentation/viewmodels/auth_viewmodel.dart';
 import '../../../presentation/viewmodels/theme_viewmodel.dart';
+import 'editar_perfil_screen.dart';
 
 class PerfilScreen extends StatelessWidget {
   const PerfilScreen({super.key});
@@ -56,6 +57,18 @@ class PerfilScreen extends StatelessWidget {
                 ),
                 const SizedBox(height: 4),
                 Text(correo, style: TextStyle(color: colors.textSecondary)),
+                if (authVM.puedeEditarPerfil) ...[
+                  const SizedBox(height: 16),
+                  OutlinedButton.icon(
+                    onPressed: () => Navigator.of(context).push(
+                      MaterialPageRoute<void>(
+                        builder: (_) => EditarPerfilScreen(usuario: usuario!),
+                      ),
+                    ),
+                    icon: const Icon(Icons.edit_outlined),
+                    label: const Text('Editar perfil'),
+                  ),
+                ],
                 const SizedBox(height: 28),
 
                 // Apariencia section

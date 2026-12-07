@@ -139,7 +139,8 @@ class ApiService {
   Future<Map<String, dynamic>> patch(
     String url, {
     Map<String, dynamic>? body,
-  }) => _sendWithBody(http.patch, url, body);
+    int? expectedStatus,
+  }) => _sendWithBody(http.patch, url, body, expectedStatus: expectedStatus);
 
   /// PUT y PATCH comparten sesión, cabeceras, timeout y manejo de 401.
   Future<Map<String, dynamic>> _sendWithBody(
@@ -150,8 +151,9 @@ class ApiService {
     })
     send,
     String url,
-    Map<String, dynamic>? body,
-  ) async {
+    Map<String, dynamic>? body, {
+    int? expectedStatus,
+  }) async {
     final session = (_token, _sessionVersion);
     final response = await send(
       Uri.parse(url),
@@ -159,6 +161,12 @@ class ApiService {
       body: body != null ? jsonEncode(body) : null,
     ).timeout(requestTimeout);
     await _checkUnauthorized(response, session);
+    if (expectedStatus != null &&
+        response.statusCode != expectedStatus &&
+        response.statusCode >= 200 &&
+        response.statusCode < 300) {
+      throw const FormatException('Código de respuesta inesperado.');
+    }
     return _procesarRespuesta(response);
   }
 
