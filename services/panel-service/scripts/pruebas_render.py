@@ -35,6 +35,7 @@ import io
 import json
 import os
 import sys
+import time
 import urllib.error
 import urllib.request
 from datetime import datetime, timedelta, timezone
@@ -51,6 +52,12 @@ import jwt  # noqa: E402
 
 USERS_URL_POR_DEFECTO = "https://g7-riesgo-ansiedad-users.onrender.com"
 TIMEOUT_SEGUNDOS = 90
+# El plan gratuito de Render duerme el servicio: la primera peticion puede
+# agotar el tiempo de espera o devolver 502/503 mientras la instancia
+# despierta. Por eso se reintenta antes de dar por fallida una comprobacion.
+REINTENTOS = 3
+ESPERA_REINTENTO_SEGUNDOS = 20
+CODIGOS_REINTENTABLES = (0, 502, 503, 504)
 MINIMO_GRUPO = 5
 PREFIJO_PRUEBA = "PRUEBA-"
 
@@ -87,8 +94,14 @@ def peticion(
     cuerpo: dict | None = None,
     token: str | None = None,
     timeout: int = TIMEOUT_SEGUNDOS,
+    reintentos: int = REINTENTOS,
 ) -> tuple[int, bytes, dict]:
-    """Llama a una URL y devuelve (codigo, cuerpo, cabeceras) sin fallar por HTTP."""
+    """Llama a una URL y devuelve (codigo, cuerpo, cabeceras) sin fallar por HTTP.
+
+    Si la respuesta es 502, 503 o 504, o si la llamada no llega a completarse,
+    se reintenta: el plan gratuito de Render duerme el servicio y la primera
+    peticion puede fallar mientras la instancia despierta.
+    """
     datos = None
     cabeceras = {"Accept": "application/json"}
     if cuerpo is not None:
@@ -98,13 +111,39 @@ def peticion(
         cabeceras["Authorization"] = f"Bearer {token}"
 
     llamada = urllib.request.Request(url, data=datos, headers=cabeceras, method=metodo)
-    try:
-        with urllib.request.urlopen(llamada, timeout=timeout) as respuesta:
-            return respuesta.status, respuesta.read(), dict(respuesta.headers)
-    except urllib.error.HTTPError as error:
-        return error.code, error.read(), dict(error.headers)
-    except urllib.error.URLError as error:
-        raise FalloPrueba(f"No se pudo contactar con {url}: {error.reason}") from error
+    intentos = max(1, reintentos)
+    ultimo_error: Exception | None = None
+
+    for intento in range(1, intentos + 1):
+        codigo = 0
+        cuerpo_respuesta = b""
+        cabeceras_respuesta: dict = {}
+        try:
+            with urllib.request.urlopen(llamada, timeout=timeout) as respuesta:
+                codigo = respuesta.status
+                cuerpo_respuesta = respuesta.read()
+                cabeceras_respuesta = dict(respuesta.headers)
+        except urllib.error.HTTPError as error:
+            codigo = error.code
+            cuerpo_respuesta = error.read()
+            cabeceras_respuesta = dict(error.headers)
+        except urllib.error.URLError as error:
+            ultimo_error = error
+
+        if codigo not in CODIGOS_REINTENTABLES or intento == intentos:
+            if codigo == 0 and ultimo_error is not None:
+                raise FalloPrueba(
+                    f"No se pudo contactar con {url}: {ultimo_error.reason}"
+                ) from ultimo_error
+            return codigo, cuerpo_respuesta, cabeceras_respuesta
+
+        print(
+            f"    [reintento {intento}/{intentos}] {codigo or 'sin respuesta'} en {url}; "
+            f"se espera {ESPERA_REINTENTO_SEGUNDOS} s"
+        )
+        time.sleep(ESPERA_REINTENTO_SEGUNDOS)
+
+    raise FalloPrueba(f"No se pudo contactar con {url}")
 
 
 def como_json(datos: bytes) -> dict | None:
