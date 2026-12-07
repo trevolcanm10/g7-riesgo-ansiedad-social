@@ -9,6 +9,7 @@ const respuestaControlada = (cuerpo: unknown, estado = 200) =>
 describe('cliente HTTP del panel', () => {
   beforeEach(() => {
     vi.resetModules();
+    vi.stubEnv('VITE_DEV_PROXY', 'false');
     vi.stubEnv('VITE_APIM_BASE_URL', 'https://apim-g7-riesgo-ansiedad.azure-api.net');
     vi.stubEnv('VITE_APIM_SUBSCRIPTION_KEY', 'clave-de-prueba');
     vi.stubEnv('VITE_APIM_PANEL_PATH', '/panel/api/panel');
@@ -216,5 +217,48 @@ describe('servicios del panel', () => {
 
     const { obtenerAtenciones } = await import('./panel');
     await expect(obtenerAtenciones({}, 'jwt')).rejects.toThrow(/inválido/i);
+  });
+});
+
+describe('cliente HTTP del panel con el proxy de desarrollo', () => {
+  beforeEach(() => {
+    vi.resetModules();
+    vi.stubEnv('VITE_DEV_PROXY', 'true');
+    // El host deja de ser valido a proposito: con el proxy activo el panel
+    // llama a su propio origen y no al gateway.
+    vi.stubEnv('VITE_APIM_BASE_URL', 'https://otro-dominio.net');
+    vi.stubEnv('VITE_APIM_SUBSCRIPTION_KEY', '');
+    vi.stubEnv('VITE_APIM_PANEL_PATH', '/panel/api/panel');
+    vi.stubEnv('VITE_APIM_USERS_PATH', '/u/users');
+    vi.stubGlobal('fetch', vi.fn());
+  });
+
+  it('llama a su propio origen y no envia la clave de suscripcion', async () => {
+    const fetchMock = vi.fn().mockResolvedValue(respuestaControlada({ total_atenciones: 3 }));
+    vi.stubGlobal('fetch', fetchMock);
+
+    const { get } = await import('./api');
+    await get('/panel/api/panel/estadisticas', 'token-jwt');
+
+    const [url, opciones] = fetchMock.mock.calls[0];
+    expect(url).toBe('/panel/api/panel/estadisticas');
+    expect(opciones.headers['Ocp-Apim-Subscription-Key']).toBeUndefined();
+    expect(opciones.headers.Authorization).toBe('Bearer token-jwt');
+  });
+
+  it('inicia sesion sin clave porque la inyecta el proxy', async () => {
+    const fetchMock = vi.fn().mockResolvedValue(
+      respuestaControlada({
+        accessToken: 'jwt',
+        user: { id: 3, names: 'Ana', surnames: 'Perez', role: 'PERSONAL_UNAYOE' },
+      }),
+    );
+    vi.stubGlobal('fetch', fetchMock);
+
+    const { iniciarSesion } = await import('./panel');
+    const resultado = await iniciarSesion('ana@una.edu.pe', 'clave');
+
+    expect(resultado.token).toBe('jwt');
+    expect(fetchMock.mock.calls[0][0]).toBe('/u/users/login');
   });
 });

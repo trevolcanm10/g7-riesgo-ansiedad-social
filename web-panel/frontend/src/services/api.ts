@@ -5,6 +5,9 @@
  * directamente a un microservicio. El host se valida antes de enviar nada
  * (debe ser HTTPS y *.azure-api.net) y la clave de suscripcion solo se
  * adjunta a ese host.
+ *
+ * La excepcion es el modo proxy de desarrollo (VITE_DEV_PROXY=true): ahi el
+ * navegador llama a su propio origen y el proxy de Vite reenvia al gateway.
  */
 import { config } from '../config';
 
@@ -80,8 +83,14 @@ export class ApiError extends Error {
 
 /**
  * Valida la configuracion del gateway antes de enviar una peticion.
+ *
+ * Con el proxy de Vite activo el navegador llama a su propio origen y el
+ * proxy se encarga de la clave de suscripcion: aqui no se exige ni la clave
+ * ni un host de APIM.
  */
-function validarConfiguracion(): URL {
+function validarConfiguracion(): void {
+  if (config.devProxy) return;
+
   if (!config.key) {
     throw new ApiError(
       'El servicio aún no está configurado. Solicita al responsable que configure el acceso para el panel.',
@@ -99,8 +108,6 @@ function validarConfiguracion(): URL {
   if (base.protocol !== 'https:' || !base.hostname.endsWith('.azure-api.net')) {
     throw new ApiError('La configuración de Azure API Management no es válida.', 0);
   }
-
-  return base;
 }
 
 /**
@@ -109,8 +116,11 @@ function validarConfiguracion(): URL {
 function cabeceras(conToken?: string | null): Record<string, string> {
   const cabeceras: Record<string, string> = {
     'Content-Type': 'application/json',
-    'Ocp-Apim-Subscription-Key': config.key,
   };
+
+  // Con el proxy de Vite la clave la inyecta el servidor de desarrollo: el
+  // navegador no necesita conocerla.
+  if (!config.devProxy) cabeceras['Ocp-Apim-Subscription-Key'] = config.key;
 
   if (conToken) cabeceras.Authorization = `Bearer ${conToken}`;
 
