@@ -372,22 +372,60 @@ class _EvaluacionScreenState extends State<EvaluacionScreen> {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: List.generate(
             questions.length,
-            (index) => Padding(
-              padding: const EdgeInsets.symmetric(vertical: 12),
+            (index) => Card(
+              key: ValueKey('question-card-$index'),
+              margin: const EdgeInsets.only(bottom: 12),
+              elevation: 0,
+              color: AppColors.of(context).surface,
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(16),
+                side: BorderSide(color: AppColors.of(context).border),
+              ),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text('${index + 1}. ${questions[index]}'),
-                  Wrap(
-                    spacing: 8,
-                    children: List.generate(
-                      4,
-                      (score) => ChoiceChip(
-                        key: ValueKey('${pregunta.key}-$index-$score'),
-                        label: Text('$score: ${options[score]}'),
-                        selected: answers[index] == score,
-                        onSelected: (_) =>
-                            setState(() => answers[index] = score),
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(16, 16, 16, 0),
+                    child: Text(
+                      '${index + 1}. ${questions[index]}',
+                      style: TextStyle(
+                        fontSize: 15,
+                        fontWeight: FontWeight.w600,
+                        height: 1.4,
+                        color: AppColors.of(context).textPrimary,
+                      ),
+                    ),
+                  ),
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(16, 12, 16, 16),
+                    child: Wrap(
+                      spacing: 8,
+                      runSpacing: 8,
+                      children: List.generate(
+                        4,
+                        (score) => ChoiceChip(
+                          key: ValueKey('${pregunta.key}-$index-$score'),
+                          label: Text('$score: ${options[score]}'),
+                          selected: answers[index] == score,
+                          selectedColor: AppColors.of(context).primaryLight,
+                          backgroundColor: AppColors.of(context).chipBg,
+                          side: BorderSide(
+                            color: answers[index] == score
+                                ? AppColors.of(context).primary
+                                : AppColors.of(context).border,
+                          ),
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(12),
+                          ),
+                          labelStyle: TextStyle(
+                            color: AppColors.of(context).textPrimary,
+                            fontWeight: answers[index] == score
+                                ? FontWeight.w600
+                                : FontWeight.normal,
+                          ),
+                          onSelected: (_) =>
+                              setState(() => answers[index] = score),
+                        ),
                       ),
                     ),
                   ),
@@ -764,81 +802,87 @@ class _EvaluacionScreenState extends State<EvaluacionScreen> {
                   final pregunta = _preguntas[index];
                   return SingleChildScrollView(
                     padding: const EdgeInsets.symmetric(
-                      horizontal: 20,
-                      vertical: 24,
+                      horizontal: 16,
+                      vertical: 20,
                     ),
-                    child: Card(
-                      elevation: 4,
-                      shadowColor: Colors.black.withValues(alpha: 0.04),
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(24),
-                      ),
-                      child: Padding(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 20,
-                          vertical: 28,
-                        ),
-                        child: Column(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            // Icono temático
-                            Container(
-                              padding: const EdgeInsets.all(16),
-                              decoration: BoxDecoration(
-                                color: AppColors.of(context).primaryLight,
-                                shape: BoxShape.circle,
-                              ),
-                              child: Icon(
-                                _getIconForQuestion(pregunta.key),
-                                size: 36,
-                                color: const Color(0xFF6366F1),
-                              ),
+                    child: Center(
+                      child: ConstrainedBox(
+                        constraints: const BoxConstraints(maxWidth: 760),
+                        child: Card(
+                          elevation: 4,
+                          shadowColor: Colors.black.withValues(alpha: 0.04),
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(20),
+                          ),
+                          child: Padding(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 16,
+                              vertical: 24,
                             ),
-                            const SizedBox(height: 20),
+                            child: Column(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                // Icono temático
+                                Container(
+                                  padding: const EdgeInsets.all(16),
+                                  decoration: BoxDecoration(
+                                    color: AppColors.of(context).primaryLight,
+                                    shape: BoxShape.circle,
+                                  ),
+                                  child: Icon(
+                                    _getIconForQuestion(pregunta.key),
+                                    size: 36,
+                                    color: const Color(0xFF6366F1),
+                                  ),
+                                ),
+                                const SizedBox(height: 20),
 
-                            // Título de la variable
-                            Text(
-                              pregunta.titulo,
-                              style: TextStyle(
-                                fontSize: 14,
-                                fontWeight: FontWeight.w600,
-                                color: AppColors.of(context).textSecondary,
-                                letterSpacing: 1,
-                              ),
-                              textAlign: TextAlign.center,
+                                // Título de la variable
+                                Text(
+                                  pregunta.titulo,
+                                  style: TextStyle(
+                                    fontSize: 14,
+                                    fontWeight: FontWeight.w600,
+                                    color: AppColors.of(context).textSecondary,
+                                    letterSpacing: 1,
+                                  ),
+                                  textAlign: TextAlign.center,
+                                ),
+                                const SizedBox(height: 10),
+
+                                // Pregunta principal
+                                Text(
+                                  pregunta.pregunta,
+                                  style: TextStyle(
+                                    fontSize: 18,
+                                    fontWeight: FontWeight.bold,
+                                    color: AppColors.of(context).textPrimary,
+                                    height: 1.4,
+                                  ),
+                                  textAlign: TextAlign.center,
+                                ),
+                                const SizedBox(height: 10),
+
+                                // Descripción explicativa
+                                Text(
+                                  pregunta.descripcion,
+                                  style: TextStyle(
+                                    fontSize: 13,
+                                    color: AppColors.of(context).textTertiary,
+                                    height: 1.4,
+                                  ),
+                                  textAlign: TextAlign.center,
+                                ),
+                                const SizedBox(height: 20),
+
+                                Divider(color: AppColors.of(context).divider),
+
+                                // Campo de respuesta interactivo
+                                const SizedBox(height: 8),
+                                _buildAnswerInput(pregunta),
+                              ],
                             ),
-                            const SizedBox(height: 10),
-
-                            // Pregunta principal
-                            Text(
-                              pregunta.pregunta,
-                              style: TextStyle(
-                                fontSize: 18,
-                                fontWeight: FontWeight.bold,
-                                color: AppColors.of(context).textPrimary,
-                                height: 1.4,
-                              ),
-                              textAlign: TextAlign.center,
-                            ),
-                            const SizedBox(height: 10),
-
-                            // Descripción explicativa
-                            Text(
-                              pregunta.descripcion,
-                              style: TextStyle(
-                                fontSize: 13,
-                                color: AppColors.of(context).textTertiary,
-                                height: 1.4,
-                              ),
-                              textAlign: TextAlign.center,
-                            ),
-                            const SizedBox(height: 16),
-
-                            Divider(color: AppColors.of(context).divider),
-
-                            // Campo de respuesta interactivo
-                            _buildAnswerInput(pregunta),
-                          ],
+                          ),
                         ),
                       ),
                     ),

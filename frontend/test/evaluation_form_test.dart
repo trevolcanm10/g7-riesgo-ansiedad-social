@@ -84,6 +84,33 @@ Future<void> answer(
 }
 
 void main() {
+  testWidgets('presenta preguntas en tarjetas y controles fijos en movil', (
+    tester,
+  ) async {
+    await tester.binding.setSurfaceSize(const Size(390, 844));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+    final repo = FormRepository();
+    final vm = EvaluacionViewModel(
+      EvaluarRiesgoUseCase(repo),
+      ObtenerHistorialUseCase(repo),
+    );
+    await tester.pumpWidget(
+      ChangeNotifierProvider.value(
+        value: vm,
+        child: MaterialApp(
+          theme: ThemeData(extensions: const [AppColors.light]),
+          home: const EvaluacionScreen(),
+        ),
+      ),
+    );
+    expect(find.byKey(const ValueKey('question-card-0')), findsOneWidget);
+    expect(find.text('Pregunta 1 de 15'), findsOneWidget);
+    expect(find.text('Siguiente'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+    await tester.pumpWidget(const SizedBox());
+    vm.dispose();
+  });
+
   testWidgets('avisa durante el arranque en frío de Evaluación', (
     tester,
   ) async {
